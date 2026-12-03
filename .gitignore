@@ -1,0 +1,40 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+.env
+
+# ===== LaTeX (artefactos de compilación; se conserva el fuente .tex) =====
+# Auxiliares de compilación
+*.aux
+*.lof
+*.lot
+*.toc
+*.out
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.idx
+*.ilg
+*.ind
+*.nav
+*.snm
+*.vrb
+*.run.xml
+_minted*/
+# PDFs compilados (comentar la siguiente línea si se quiere versionar el PDF final)
+*.pdf
+
+# Skips especificos
+AGENTS.md
+
+# data/ e imagenes/: se conserva la CARPETA en el repo (via .gitkeep)
+# pero se IGNORA su CONTENIDO generado (CSV de datos, figuras PNG, etc.)
+data/*
+!data/.gitkeep
+imagenes/*
+!imagenes/.gitkeep

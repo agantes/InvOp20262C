@@ -1,0 +1,96 @@
+\documentclass[11pt, a4paper, onecolumn, oneside]{article}
+\usepackage[utf8]{inputenc}
+%Ajusta un corrector siome de texto para que minimamente no vivamos googleando palabras.
+\usepackage{vmargin}
+%Se encarga de los margenes y distribucion espacial.
+\usepackage{fancyhdr}
+%Distribución de página, footers y headers.
+\usepackage[dvipsnames]{xcolor}
+%Colores varios, chequear en el marcador de favs para ver variedad. Encerras en corchetes lo que va con color y ahi inicializas el comando {\color{color que quieras}}{texto}.
+\usepackage{multicol}
+%Multicolumnas que funcan con el enviroment {multicols} le sigue {cantidad de columnas} y se usa \columnbreak para cambiar de columna. Bastante más flexible que el formato de minipage.
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{stmaryrd}
+%Simbolos matemáticos.
+\usepackage{graphicx}
+%Imágenes.
+\usepackage{hyperref}
+%Crea hiperviculos para el indice y direcciona automaticamente.
+\usepackage{tcolorbox}
+%Te deja usar unas cajitas simpaticas.
+
+\setmargins{1.8cm}{1cm}{17.3cm}{25cm}{5pt}{1cm}{0pt}{1cm}
+
+\pagestyle{fancy}
+\setlength{\headheight}{16pt}
+
+\renewcommand{\footrulewidth}{1pt}
+\renewcommand{\headrulewidth}{1pt}
+
+\lhead{FCEyN - UBA}
+\chead{Primer Entregable}
+\rhead{Análisis Avanzado 1C 2025}
+
+\lfoot{}
+\cfoot{\thepage}
+\rfoot{}
+
+\newcommand{\result}[1]{\Longrightarrow\boxed{\color{blue}{#1}}}
+
+\newcommand{\ec}[1]{\textbf{(\ref{#1})}}
+
+\newcommand{\fig}[3]
+{
+	\begin{figure}[ht]
+		\begin{center}
+			\includegraphics[scale=#2]{#1}
+			\caption{#3}
+		\end{center}
+	\end{figure}
+}
+
+\begin{document}
+	
+	\begin{titlepage}
+		\vspace*{5cm}
+		\begin{center}
+			\textbf{{\Huge Primer Entregable}}\\
+			\vspace{0.3cm}
+			{\color{blue}{\large Análisis Avanzado\\Grupo Lorem Impsum}}\\
+			\vspace{0.3cm}
+			Gantes, Augusto\\
+			Belmes, Martin\\
+			D'Andrea, Matias\\
+			\vspace{0.3cm}
+		\end{center}
+		\vspace{5cm}    
+	\end{titlepage}
+	
+	\newpage
+	
+	Queremos ver si la sucesión $(a_n)_{n\in\mathbb{N}}$ es convergente, y, de serlo, calcular su límite correspondiente. La sucesión está definida recursivamente como:
+	
+	$$a_1= 1\qquad a_{n+1} = \dfrac{6}{a_n + 6}$$
+	
+	Vemos los resultados de los primeros 6 elementos de la sucesión:
+	
+	$$a_2=\dfrac{6}{7}\backsimeq 0,8571 \quad a_3=\dfrac{7}{8} = 0,875 \quad a_4=\dfrac{48}{55}\backsimeq 0,8727 \quad  a_5=\dfrac{55}{63}\backsimeq 0,8730 \quad  a_6=\dfrac{378}{433}\backsimeq 0,8729$$
+	
+	$$a_7=\dfrac{6}{7}\backsimeq 0,8571 \quad a_3=\dfrac{7}{8} = 0,875 \quad a_4=\dfrac{48}{55}\backsimeq 0,8727 \quad  a_5=\dfrac{55}{63}\backsimeq 0,8730 \quad  a_6=\dfrac{378}{433}\backsimeq 0,8729$$
+	
+	No queda muy claro si la sucesión es decreciente o creciente viendo los términos pero queda bastante claro que hay una tendencia de límite. Por ende, pasamos a ver los posibles candidatos de límite. 
+	
+	$$L = \lim_{n\rightarrow\infty}\dfrac{6}{a_n+6} = \dfrac{6}{L+6} \Longleftrightarrow L^{2}+6\cdot L - 6 = 0$$
+	
+	$$\Leftrightarrow L=-3+\sqrt{15} \quad \vee\quad L=-3-\sqrt{15}$$
+	
+	Es bastante claro que el único candidato posible es $L= -3+\sqrt{15}$ dado que es fácil ver que toda la sucesión es mayor que $0$ para todo $n\in\mathbb{N}$. Esto queda claro al ver que todos los $a_n$ son una división entre un natural y el mismo natural más un racional postivo, no hay forma de que siquiera sea 0 la sucesión. Siendo más formales, el numerador siempre es positivo y hay que ver que el denominador es siempre positivo. Partimos de que $a_n +6>0\Leftrightarrow a_n>-6$, y como la sucesión empieza en 1, queda que el denominador siempre será positivo. Por ende, solo nos quedamos con el candidato positivo de límite. 
+	
+	\vspace*{0.5cm}
+	
+	Vemos que hay un único candidato a límite pero la función no parece ser creciente o decreciente la sucesión, entonces no va a servir el camino de declarar que es monotona y acotada para probar que converge en el único candidato a límite. Por otro lado, no parece ser una sucesión fácil de acotar para lograr la convergencia por Teorema del Sandwich. Lo único que nos queda es avanzar a probar por definición la convergencia de la función. 
+	
+	
+\end{document}
