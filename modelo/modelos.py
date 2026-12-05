@@ -2,12 +2,16 @@ import pyscipopt as sc
 import pandas as pd
 import numpy as np
 
-# Variables generales y de restricción
-K: int = 50  # cantidad a seleccionar (admitidos)
-N: int = 100 # tamaño de la muestra (short list / preseleccionados)
-M: int = 30  # numerador representación femenina
-R: int = 55  # numerador representación regional
-Q: int = 70  # numerador representación quintiles menores
+# Parámetros (misma notación que el paper de Durán y Wolf-Yadlin, 2011)
+#   N        : cantidad de admitidos a seleccionar
+#   m, r, q  : porcentajes mínimos de mujeres (conjunto M), de interior/regiones
+#              (conjunto R) y de no clase alta/quintiles bajos (conjunto Q)
+#   K        : conjunto de postulantes; |K| sale del tamaño de la muestra
+# Porcentajes 30/60/80: los que usa el paper en 2007 y 2009 (en 2008 fueron 30/55/70).
+N: int = 50  # cantidad de admitidos
+m: int = 30  # % mínimo de mujeres
+r: int = 60  # % mínimo de interior (regiones)
+q: int = 80  # % mínimo de no clase alta (quintiles bajos)
 
 # Se define en formato clase por el único cambio según f objetivo
 class modelo:
@@ -17,8 +21,9 @@ class modelo:
         '''
         # Modelo y vars booleanas
         self.m = sc.Model()
+        n_K: int = len(muestra)  # |K|: cantidad de postulantes
         self.vars = [
-            self.m.addVar(name=f'x_{i+1}', vtype='B') for i in range(N)
+            self.m.addVar(name=f'x_{i+1}', vtype='B') for i in range(n_K)
         ]
 
         # Orden por puntaje descendiente y categorias + mecanismo de desempate aleatorio
@@ -42,19 +47,19 @@ class modelo:
 
         # Aplicamos restricciones
         self.m.addCons(
-            sc.quicksum(self.vars[i] for i in range(N)) == K,
+            sc.quicksum(self.vars[i] for i in range(n_K)) == N,
             name='Cupo Selección'
         )
         self.m.addCons(
-            sc.quicksum(self.vars[i] for i in range(N) if masc_M[i]) >= (M/100)*K,
+            sc.quicksum(self.vars[i] for i in range(n_K) if masc_M[i]) >= (m/100)*N,
             name='Cupo Femenino'
         )
         self.m.addCons(
-            sc.quicksum(self.vars[i] for i in range(N) if masc_R[i]) >= (R/100)*K,
+            sc.quicksum(self.vars[i] for i in range(n_K) if masc_R[i]) >= (r/100)*N,
             name='Cupo Regional'
         )
         self.m.addCons(
-            sc.quicksum(self.vars[i] for i in range(N) if masc_Q[i]) >= (Q/100)*K,
+            sc.quicksum(self.vars[i] for i in range(n_K) if masc_Q[i]) >= (q/100)*N,
             name='Cupo Económico'
         )
 
@@ -62,13 +67,13 @@ class modelo:
         if tipo == 1:
             # Maximización del puntaje
             self.m.setObjective(
-                sc.quicksum(self.vars[i]*puntajes[i] for i in range(N)),
+                sc.quicksum(self.vars[i]*puntajes[i] for i in range(n_K)),
                 sense='maximize'
             )
         elif tipo == 2:
             # Minimización del ranking
             self.m.setObjective(
-                sc.quicksum(self.vars[i]*(i+1) for i in range(N)),
+                sc.quicksum(self.vars[i]*(i+1) for i in range(n_K)),
                 sense='minimize'
             )
         elif tipo == 3:
@@ -76,7 +81,7 @@ class modelo:
             self.y = self.m.addVar(name='y', vtype='C', lb=0)
 
             # Corte epígrafe: i*x_i <= y  para todo i (y queda = puesto del último)
-            for i in range(N):
+            for i in range(n_K):
                 self.m.addCons(
                     self.vars[i] * (i+1) <= self.y,
                     name=f'epigrafe_{i+1}'
@@ -84,6 +89,6 @@ class modelo:
 
             # Mejor ranking para ultimo seleccionado + desempate lexicografiado
             self.m.setObjective(
-                self.y + (0.0002) * sc.quicksum(self.vars[i] * (i+1) for i in range(N)),
+                self.y + (0.0002) * sc.quicksum(self.vars[i] * (i+1) for i in range(n_K)),
                 sense='minimize'
             )

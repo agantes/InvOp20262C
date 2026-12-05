@@ -31,7 +31,7 @@ def generar_muestra_notas(
             varía en cada ejecución.
 
     Returns:
-        DataFrame con las columnas ``participante`` e ``nota``.
+        DataFrame con las columnas ``participante`` y ``puntaje``.
     """
     if semilla is not None:
         np.random.seed(semilla)
@@ -42,7 +42,7 @@ def generar_muestra_notas(
     return pd.DataFrame(
         {
             "participante": range(1, n_participantes + 1),
-            "nota": notas,
+            "puntaje": notas,
         }
     )
 
@@ -99,12 +99,12 @@ def visualizar_muestra(
 ) -> None:
     """Grafica la distribución de notas, opcionalmente segmentada por una característica.
 
-    Genera un histograma (con curva de densidad KDE) de la columna ``nota``.
+    Genera un histograma (con curva de densidad KDE) de la columna ``puntaje``.
     Si se indica ``por``, las barras se colorean según esa columna binaria
     (por ejemplo, ``"es_hombre"`` para comparar hombres vs. no hombres).
 
     Args:
-        df: DataFrame con al menos la columna ``nota``.
+        df: DataFrame con al menos la columna ``puntaje``.
         por: Nombre de una columna binaria para segmentar (``hue``). Si es
             ``None``, se grafica la distribución global.
         ruta: Ruta de archivo de salida (ej. ``"fig.png"``). Si es ``None``,
@@ -114,12 +114,12 @@ def visualizar_muestra(
     sns.set_theme(style="whitegrid")
 
     plt.figure(figsize=(10, 6))
-    lim_inf = float(np.floor(df["nota"].min()))
-    lim_sup = float(np.ceil(df["nota"].max())) + 1
+    lim_inf = float(np.floor(df["puntaje"].min()))
+    lim_sup = float(np.ceil(df["puntaje"].max())) + 1
     bins = np.arange(lim_inf, lim_sup + 1, 1)  # ancho de bin = 1
     sns.histplot(
         data=df,
-        x="nota",
+        x="puntaje",
         hue=por,
         bins=bins,
         kde=True,
@@ -153,12 +153,12 @@ def visualizar_todas_poblaciones(
 ) -> None:
     """Grafica la distribución de notas segmentada por cada característica binaria.
 
-    Genera un panel por cada característica, mostrando el histograma de ``nota``
+    Genera un panel por cada característica, mostrando el histograma de ``puntaje``
     para cada uno de sus dos grupos (0 = "No", 1 = "Sí"). De este modo se
     comparan visualmente todas las subpoblaciones de la muestra a la vez.
 
     Args:
-        df: DataFrame con la columna ``nota`` y las columnas binarias.
+        df: DataFrame con la columna ``puntaje`` y las columnas binarias.
         columnas: Lista de columnas binarias a graficar. Si es ``None``, se
             usan las tres características por defecto del módulo.
         ruta: Ruta de archivo de salida. Si es ``None``, no se guarda.
@@ -170,20 +170,20 @@ def visualizar_todas_poblaciones(
     sns.set_theme(style="whitegrid")
 
     datos = df.melt(
-        id_vars=["nota"],
+        id_vars=["puntaje"],
         value_vars=columnas,
         var_name="caracteristica",
         value_name="grupo",
     )
     datos["grupo"] = datos["grupo"].map({0: "No", 1: "Sí"})
 
-    lim_inf = float(np.floor(df["nota"].min()))
-    lim_sup = float(np.ceil(df["nota"].max())) + 1
+    lim_inf = float(np.floor(df["puntaje"].min()))
+    lim_sup = float(np.ceil(df["puntaje"].max())) + 1
     bins = np.arange(lim_inf, lim_sup + 1, 1)  # ancho de bin = 1
 
     g = sns.displot(
         data=datos,
-        x="nota",
+        x="puntaje",
         hue="grupo",
         col="caracteristica",
         kind="hist",
@@ -210,7 +210,7 @@ if __name__ == "__main__":
 
     print(muestra.head())
     print("\nEstadísticas descriptivas de la nota:")
-    print(muestra["nota"].describe())
+    print(muestra["puntaje"].describe())
     print("\nProporciones de las características binarias:")
     print(muestra[["es_hombre", "es_capital", "es_quintil_superior"]].mean())
 
