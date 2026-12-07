@@ -15,7 +15,16 @@ q: int = 80  # % mínimo de no clase alta (quintiles bajos)
 
 # Se define en formato clase por el único cambio según f objetivo
 class modelo:
-    def __init__(self, tipo: int, muestra: pd.DataFrame, semilla: int = 42):
+    def __init__(
+        self,
+        tipo: int,
+        muestra: pd.DataFrame,
+        semilla: int = 42,
+        N: int = N,
+        m: int = m,
+        r: int = r,
+        q: int = q
+    ):
         '''
         Se define el modelo, las vars y restricciones correspondientes.
         '''
