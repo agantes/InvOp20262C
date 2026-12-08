@@ -50,8 +50,8 @@ def generar_muestra_notas(
 def agregar_caracteristicas(
     df: pd.DataFrame,
     prob_hombre: float = 0.60,
-    prob_capital: float = 0.70,
-    prob_quintil_superior: float = 0.55,
+    prob_capital: float = 0.45,
+    prob_quintil_superior: float = 0.25,
     semilla: int | None = 42,
 ) -> pd.DataFrame:
     """Agrega características binarias a una muestra de participantes.

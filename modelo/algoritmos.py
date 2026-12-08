@@ -136,16 +136,20 @@ def algoritmo_dwy(muestra: pd.DataFrame):
         muestra_nueva, tipos=(2,), N=N_nuevo, m=m_nuevo, r=r_nuevo, q=q_nuevo
     )
 
-    # Intersección de soluciones
+    # Soluciones óptimas: mismo valor objetivo que la primera corrida
     admitidos_p4: set[int] = set()
     alternativas_p4: list[set[int]] = []
-    if corridas_p3[(2, 1)][1] == corridas_p3[(2, 2)][1] == corridas_p3[(2, 3)][1]:
-        # Terminar: pasar a la lista de espera (Paso 5).
-        pass
+    v_opt = corridas_p3[(2, 1)][2]
+    optimas: dict[tuple[int, int], tuple[modelo, set[int], float]] = {
+        k: v for k, v in corridas_p3.items() if abs(v[2] - v_opt) < 1e-6
+    }
+    if len(optimas) == 1:
+        # Óptimo único: terminar y pasar a la lista de espera (Paso 5).
+        admitidos_p4 = corridas_p3[(2, 1)][1]
     else:
-        # Paso 4: Uso el modelo 1 para desempatar en conjuntos por max suma de puntajes
+        # Paso 4: Uso el modelo 1 para desempatar entre las óptimas por max suma de puntajes
         corridas_p4: dict[tuple[int, int], tuple[modelo, set[int], float]] = {}
-        for (_, it), (mod, S, _) in corridas_p3.items():
+        for (_, it), (mod, S, _) in optimas.items():
             total = sum(float(mod.muestra.iloc[i - 1]['puntaje_original']) for i in S)
             corridas_p4[(1, it)] = (mod, S, total)
 
@@ -153,7 +157,7 @@ def algoritmo_dwy(muestra: pd.DataFrame):
         mejor_it = max(corridas_p4, key=lambda k: corridas_p4[k][2])
         mejor_total = corridas_p4[mejor_it][2]
         admitidos_p4 = corridas_p4[mejor_it][1]
-        alternativas_p4 = [v[1] for v in corridas_p4.values() if v[2] == mejor_total]
+        alternativas_p4 = [v[1] for v in corridas_p4.values() if abs(v[2] - mejor_total) < 1e-6]
 
     # Los puestos del Paso 4 se reconvierten al ranking original por la columna que viaja con la muestra
     mod_p4 = corridas_p3[(2, 1)][0]
