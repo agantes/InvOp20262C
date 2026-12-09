@@ -4,10 +4,9 @@ import pyscipopt as sc
 from math import ceil
 from modelo.modelos import modelo, N, m, r, q
 
-# TODO: Verificar si es útil el formato de salida
-
 # Pesos del paper por corrida: 1, 0.6 y 0.3.
 PESOS_CORRIDA = (1.0, 0.6, 0.3)
+
 
 def generar_lista_espera(
     corridas: dict[tuple[int, int], tuple[modelo, set[int], float]],
@@ -24,11 +23,12 @@ def generar_lista_espera(
     )[:longitud]
     if len(elegidos) < longitud:
         sin_aparicion = [
-            i for i in range(1, len(puntajes) + 1)
+            i
+            for i in range(1, len(puntajes) + 1)
             if i not in aparecidos and i not in admitidos
         ]
         sin_aparicion.sort(key=lambda i: float(puntajes[i - 1]), reverse=True)
-        elegidos += sin_aparicion[:longitud - len(elegidos)]
+        elegidos += sin_aparicion[: longitud - len(elegidos)]
     return set(elegidos)
 
 
@@ -36,9 +36,9 @@ def correr_modelos(
     muestra: pd.DataFrame,
     tipos: tuple[int, ...] = (1, 2, 3),
     N: int = N,
-    m: int = m,
-    r: int = r,
-    q: int = q,
+    m: float = m,
+    r: float = r,
+    q: float = q,
     corridas: int = 3,
 ) -> dict[tuple[int, int], tuple[modelo, set[int], float]]:
     """Corre cada modelo varias veces, acumulando cortes no-good."""
@@ -49,9 +49,16 @@ def correr_modelos(
         for it in range(1, corridas + 1):
             # Capturar solución y objetivo antes de modificar el modelo
             mod.m.optimize()
-            S = {i + 1 for i, v in enumerate(mod.vars) if mod.m.getVal(v) == 1}  # 1-index (como modelos)
+            # Sin solución (p. ej. cupos infactibles para la muestra): error explícito
+            if mod.m.getNSols() == 0:
+                raise ValueError(
+                    f"Corrida (tipo={tipo}, it={it}) sin solución: la muestra no "
+                    f"admite {N} seleccionados con los cupos m={m}, r={r}, q={q}."
+                )
+            # Tolerancia >0.5, SCIP devuelve binarias como 0.9999999999999997
+            S = {i + 1 for i, v in enumerate(mod.vars) if mod.m.getVal(v) > 0.5}
             salida[(tipo, it)] = (mod, S, float(mod.m.getObjVal()))
-            if it < corridas: # no hay ultima prohibición
+            if it < corridas:  # no hay ultima prohibición
                 # SCIP no permite agregar constraints en etapa resuelta
                 mod.m.freeTransform()
                 # Excluye la solución optima actual
@@ -76,13 +83,14 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     # Si las tres soluciones óptimas coinciden, la lista está completa: paso 5 y retorno
     if corridas_p1[(1, 1)][1] == corridas_p1[(2, 1)][1] == corridas_p1[(3, 1)][1]:
         admitidos = corridas_p1[(1, 1)][1]
-        puntajes = corridas_p1[(1, 1)][0].muestra['puntaje'].to_numpy()
+        puntajes = corridas_p1[(1, 1)][0].muestra["puntaje"].to_numpy()
         nuevos_puntajes = {
             i: sum(
                 PESOS_CORRIDA[it - 1]
                 for (_, it), (_, S, _) in corridas_p1.items()
                 if i in S
-            ) * float(puntajes[i - 1])
+            )
+            * float(puntajes[i - 1])
             for i in range(1, len(puntajes) + 1)
             if i not in admitidos
         }
@@ -90,17 +98,23 @@ def algoritmo_dwy(muestra: pd.DataFrame):
             corridas_p1, admitidos, nuevos_puntajes, puntajes, 20
         )
         ordenada = corridas_p1[(1, 1)][0].muestra
-        posiciones = [int(ordenada.iloc[i - 1]['posicion_original']) for i in admitidos]
-        posiciones_espera = [int(ordenada.iloc[i - 1]['posicion_original']) for i in lista_espera]
+        posiciones = [int(ordenada.iloc[i - 1]["posicion_original"]) for i in admitidos]
+        posiciones_espera = [
+            int(ordenada.iloc[i - 1]["posicion_original"]) for i in lista_espera
+        ]
 
         return muestra.iloc[posiciones], muestra.iloc[posiciones_espera], []
 
     # Analizo la intersección de las soluciones
-    admitidos_p1 = corridas_p1[(1, 1)][1] & corridas_p1[(2, 1)][1] & corridas_p1[(3, 1)][1]
+    admitidos_p1 = (
+        corridas_p1[(1, 1)][1] & corridas_p1[(2, 1)][1] & corridas_p1[(3, 1)][1]
+    )
 
     # 2do Paso: Generar nuevos puntajes sinteticos según corridas
     # Genero los puntajes
-    puntajes = corridas_p1[(1, 1)][0].muestra['puntaje'].to_numpy()  # da igual el (m, i)
+    puntajes = (
+        corridas_p1[(1, 1)][0].muestra["puntaje"].to_numpy()
+    )  # da igual el (m, i)
     nuevos_puntajes: dict[int, float] = {}
     for i in range(1, len(puntajes) + 1):
         # No reformular a los ya seleccionados
@@ -119,15 +133,43 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     ordenada = corridas_p1[(1, 1)][0].muestra
     seleccionados = [i - 1 for i in admitidos_p1]
     N_nuevo = N - len(admitidos_p1)
-    m_nuevo = 100 * max(0, ceil((m / 100) * N) - int((ordenada['es_hombre'].to_numpy()[seleccionados] == 0).sum())) / N_nuevo
-    r_nuevo = 100 * max(0, ceil((r / 100) * N) - int((ordenada['es_capital'].to_numpy()[seleccionados] == 0).sum())) / N_nuevo
-    q_nuevo = 100 * max(0, ceil((q / 100) * N) - int((ordenada['es_quintil_superior'].to_numpy()[seleccionados] == 0).sum())) / N_nuevo
+    m_nuevo = (
+        100
+        * max(
+            0,
+            ceil((m / 100) * N)
+            - int((ordenada["es_hombre"].to_numpy()[seleccionados] == 0).sum()),
+        )
+        / N_nuevo
+    )
+    r_nuevo = (
+        100
+        * max(
+            0,
+            ceil((r / 100) * N)
+            - int((ordenada["es_capital"].to_numpy()[seleccionados] == 0).sum()),
+        )
+        / N_nuevo
+    )
+    q_nuevo = (
+        100
+        * max(
+            0,
+            ceil((q / 100) * N)
+            - int(
+                (ordenada["es_quintil_superior"].to_numpy()[seleccionados] == 0).sum()
+            ),
+        )
+        / N_nuevo
+    )
 
     # Los nuevos puntajes reordenan la muestra dentro de la clase modelo
     muestra_nueva = ordenada.copy()
-    muestra_nueva['puntaje_original'] = muestra_nueva['puntaje']
-    muestra_nueva['ranking_original'] = range(1, len(muestra_nueva) + 1)
-    muestra_nueva['puntaje'] = [nuevos_puntajes.get(i, 0.0) for i in range(1, len(muestra_nueva) + 1)]
+    muestra_nueva["puntaje_original"] = muestra_nueva["puntaje"]
+    muestra_nueva["ranking_original"] = range(1, len(muestra_nueva) + 1)
+    muestra_nueva["puntaje"] = [
+        nuevos_puntajes.get(i, 0.0) for i in range(1, len(muestra_nueva) + 1)
+    ]
     # Los admitidos del Paso 1 ya están registrados: se sacan antes de reordenar
     muestra_nueva = muestra_nueva.drop(index=seleccionados).reset_index(drop=True)
 
@@ -150,24 +192,26 @@ def algoritmo_dwy(muestra: pd.DataFrame):
         # Paso 4: Uso el modelo 1 para desempatar entre las óptimas por max suma de puntajes
         corridas_p4: dict[tuple[int, int], tuple[modelo, set[int], float]] = {}
         for (_, it), (mod, S, _) in optimas.items():
-            total = sum(float(mod.muestra.iloc[i - 1]['puntaje_original']) for i in S)
+            total = sum(float(mod.muestra.iloc[i - 1]["puntaje_original"]) for i in S)
             corridas_p4[(1, it)] = (mod, S, total)
 
         # Elijo el mayor total; si hay empate, guardo todas las alternativas
         mejor_it = max(corridas_p4, key=lambda k: corridas_p4[k][2])
         mejor_total = corridas_p4[mejor_it][2]
         admitidos_p4 = corridas_p4[mejor_it][1]
-        alternativas_p4 = [v[1] for v in corridas_p4.values() if abs(v[2] - mejor_total) < 1e-6]
+        alternativas_p4 = [
+            v[1] for v in corridas_p4.values() if abs(v[2] - mejor_total) < 1e-6
+        ]
 
     # Los puestos del Paso 4 se reconvierten al ranking original por la columna que viaja con la muestra
     mod_p4 = corridas_p3[(2, 1)][0]
     admitidos_p4_ranks: set[int] = set()
     if admitidos_p4:
         admitidos_p4_ranks = {
-            int(mod_p4.muestra.iloc[i - 1]['ranking_original']) for i in admitidos_p4
+            int(mod_p4.muestra.iloc[i - 1]["ranking_original"]) for i in admitidos_p4
         }
     alternativas_p4_ranks = [
-        {int(mod_p4.muestra.iloc[i - 1]['ranking_original']) for i in alternativa}
+        {int(mod_p4.muestra.iloc[i - 1]["ranking_original"]) for i in alternativa}
         for alternativa in alternativas_p4
     ]
 
@@ -178,10 +222,16 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     )
 
     # Devuelvo las filas correspondientes de la muestra original
-    posiciones = [int(ordenada.iloc[i - 1]['posicion_original']) for i in admitidos_finales]
-    posiciones_espera = [int(ordenada.iloc[i - 1]['posicion_original']) for i in lista_espera]
+    posiciones = [
+        int(ordenada.iloc[i - 1]["posicion_original"]) for i in admitidos_finales
+    ]
+    posiciones_espera = [
+        int(ordenada.iloc[i - 1]["posicion_original"]) for i in lista_espera
+    ]
     alternativas_rows = [
-        muestra.iloc[[int(ordenada.iloc[i - 1]['posicion_original']) for i in alternativa]]
+        muestra.iloc[
+            [int(ordenada.iloc[i - 1]["posicion_original"]) for i in alternativa]
+        ]
         for alternativa in alternativas_p4_ranks
     ]
 

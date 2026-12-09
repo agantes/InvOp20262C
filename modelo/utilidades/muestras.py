@@ -1,38 +1,17 @@
-import matplotlib
-
-matplotlib.use("Agg")  # backend sin interfaz, seguro para entornos headless
-
 import pandas as pd
 import numpy as np
-import seaborn as sns
-import matplotlib.pyplot as plt
 
 
 def generar_muestra_notas(
     n_participantes: int = 100,
-    media: float = 70.0,
-    desviacion: float = 10.0,
+    media: float = 75.0,
+    desviacion: float = 23.0,
     minimo: float = 1.0,
     maximo: float = 100.0,
     semilla: int | None = None,
 ) -> pd.DataFrame:
-    """Genera una muestra de notas con distribución normal para ``n_participantes``.
-
-    Las notas se simulan a partir de una distribución normal (Gaussiana) y se
-    recortan al rango ``[minimo, maximo]`` para respetar la escala de calificación.
-
-    Args:
-        n_participantes: Cantidad de participantes en la muestra.
-        media: Media (esperanza) de la distribución normal.
-        desviacion: Desviación estándar de la distribución normal.
-        minimo: Nota mínima posible (por defecto 1).
-        maximo: Nota máxima posible (por defecto 100).
-        semilla: Semilla para reproducibilidad. Si es ``None``, el resultado
-            varía en cada ejecución.
-
-    Returns:
-        DataFrame con las columnas ``participante`` y ``puntaje``.
-    """
+    """Muestra de notas ~N(media, desviacion), recortada al rango permitido"""
+    # Semilla fija => reproducible; None => varía en cada ejecución.
     if semilla is not None:
         np.random.seed(semilla)
 
@@ -54,28 +33,8 @@ def agregar_caracteristicas(
     prob_quintil_superior: float = 0.25,
     semilla: int | None = 42,
 ) -> pd.DataFrame:
-    """Agrega características binarias a una muestra de participantes.
-
-    Cada participante recibe tres clasificaciones binarias (1 = sí, 0 = no),
-    asignadas de forma aleatoria e independiente:
-
-    - ``es_hombre``: pertenece o no al grupo hombre.
-    - ``es_capital``: es o no de capital (frente a interior).
-    - ``es_quintil_superior``: pertenece o no al quintil superior (20%).
-
-    Las asignaciones son independientes de la nota y entre sí, por lo que
-    modelan atributos demográficos/socioeconómicos, no rendimiento académico.
-
-    Args:
-        df: DataFrame con la muestra (debe contener la columna ``participante``).
-        prob_hombre: Probabilidad de que un participante sea hombre.
-        prob_capital: Probabilidad de que un participante sea de capital.
-        prob_quintil_superior: Probabilidad de pertenecer al quintil superior.
-        semilla: Semilla para reproducibilidad. Si es ``None``, varía.
-
-    Returns:
-        Copia del DataFrame original con las tres columnas binarias agregadas.
-    """
+    """Agrega es_hombre, es_capital y es_quintil_superior (independientes)"""
+    # Sorteos independientes de la nota y entre sí: atributos, no rendimiento.
     if semilla is not None:
         np.random.seed(semilla)
 
@@ -91,133 +50,163 @@ def agregar_caracteristicas(
     return datos
 
 
-def visualizar_muestra(
-    df: pd.DataFrame,
-    por: str | None = None,
-    ruta: str | None = None,
-    mostrar: bool = True,
-) -> None:
-    """Grafica la distribución de notas, opcionalmente segmentada por una característica.
+# Muestras 1 a 3 del TP, fijas por diseño: n=100, semilla universal 42 y los
+# defaults de agregar_caracteristicas. Las tres comparten el vector de notas,
+# la única diferencia es la relación nota-característica.
 
-    Genera un histograma (con curva de densidad KDE) de la columna ``puntaje``.
-    Si se indica ``por``, las barras se colorean según esa columna binaria
-    (por ejemplo, ``"es_hombre"`` para comparar hombres vs. no hombres).
+# Parámetros fijos del diseño (espejo de los defaults de agregar_caracteristicas).
+SEMILLA_MUESTRAS: int = 42
+PROB_HOMBRE: float = 0.60
+PROB_CAPITAL: float = 0.45
+PROB_QUINTIL_SUPERIOR: float = 0.25
 
-    Args:
-        df: DataFrame con al menos la columna ``puntaje``.
-        por: Nombre de una columna binaria para segmentar (``hue``). Si es
-            ``None``, se grafica la distribución global.
-        ruta: Ruta de archivo de salida (ej. ``"fig.png"``). Si es ``None``,
-            no se guarda.
-        mostrar: Si es ``True``, llama a ``plt.show()``.
-    """
-    sns.set_theme(style="whitegrid")
 
-    plt.figure(figsize=(10, 6))
-    lim_inf = float(np.floor(df["puntaje"].min()))
-    lim_sup = float(np.ceil(df["puntaje"].max())) + 1
-    bins = np.arange(lim_inf, lim_sup + 1, 1)  # ancho de bin = 1
-    sns.histplot(
-        data=df,
-        x="puntaje",
-        hue=por,
-        bins=bins,
-        kde=True,
-        element="step",
-        stat="density",
-        common_norm=False,
-        alpha=0.5,
+_COLUMNAS_CARACTERISTICAS = ("es_hombre", "es_capital", "es_quintil_superior")
+
+
+def _uniformes_caracteristicas(n: int, semilla: int) -> dict[str, np.ndarray]:
+    """Sortea los mismos uniforms que agregar_caracteristicas para una semilla"""
+    # Mismos uniforms que agregar_caracteristicasla. Las tres muestras comparten
+    # el mismo sorteo base y solo cambian los umbrales.
+    np.random.seed(semilla)
+    return {
+        "u_hombre": np.random.random(size=n),
+        "u_capital": np.random.random(size=n),
+        "u_quintil": np.random.random(size=n),
+    }
+
+
+def _asignar_correlacionada(
+    puntajes: np.ndarray,
+    uniforms: dict[str, np.ndarray],
+    fuerza: float,
+    invertir: tuple[bool, bool, bool],
+    prob_hombre: float,
+    prob_capital: float,
+    prob_quintil_superior: float,
+) -> dict[str, np.ndarray]:
+    """Asigna cada característica con probabilidad de favorecido según el percentil"""
+    # Percentil de ranking: r=0 es la nota más baja, r=1 la más alta; los
+    # empates se ordenan por posición de aparición (sort estable).
+    n = len(puntajes)
+    r = np.argsort(np.argsort(puntajes, kind="stable")) / max(n - 1, 1)
+
+    def prob_favorecido(p_base: float, inv: bool) -> np.ndarray:
+        # fuerza=0 -> probabilidad base (idéntico a la homogénea);
+        # fuerza=1 -> lineal en el percentil, según el sentido de invertir.
+        lado = 1.0 - r if inv else r
+        return (1.0 - fuerza) * p_base + fuerza * lado
+
+    # Cada característica se sortea contra su probabilidad por percentil.
+    sorteos = {
+        "es_hombre": (uniforms["u_hombre"] < prob_favorecido(prob_hombre, invertir[0])),
+        "es_capital": (
+            uniforms["u_capital"] < prob_favorecido(prob_capital, invertir[1])
+        ),
+        "es_quintil_superior": (
+            uniforms["u_quintil"] < prob_favorecido(prob_quintil_superior, invertir[2])
+        ),
+    }
+    return {nombre: valores.astype(int) for nombre, valores in sorteos.items()}
+
+
+def _armar_muestra(
+    notas: pd.DataFrame,
+    cols: dict[str, np.ndarray],
+) -> pd.DataFrame:
+    """Ensambla la muestra: participante, puntaje y las tres características"""
+    datos = notas.copy()
+    datos["es_hombre"] = cols["es_hombre"]
+    datos["es_capital"] = cols["es_capital"]
+    datos["es_quintil_superior"] = cols["es_quintil_superior"]
+    return datos
+
+
+def generar_homogenea() -> pd.DataFrame:
+    """Muestra 1 (fija): características independientes del puntaje"""
+    # Mismas notas que las muestras 2 y 3: las tres comparan sobre lo mismo.
+    notas = generar_muestra_notas(semilla=SEMILLA_MUESTRAS)
+
+    # Asignación "como está" (agregar_caracteristicas con los parámetros fijos).
+    return agregar_caracteristicas(
+        notas,
+        prob_hombre=PROB_HOMBRE,
+        prob_capital=PROB_CAPITAL,
+        prob_quintil_superior=PROB_QUINTIL_SUPERIOR,
+        semilla=SEMILLA_MUESTRAS,
     )
 
-    titulo = "Distribución de notas"
-    if por is not None:
-        titulo += f" por {por}"
-    plt.title(titulo)
-    plt.xlabel("Nota")
-    plt.ylabel("Densidad")
 
-    if ruta is not None:
-        plt.savefig(ruta, dpi=120, bbox_inches="tight")
-    # ``plt.show`` solo tiene sentido en un backend interactivo; en backends
-    # no interactivos (p. ej. Agg) no hace nada y emite un warning.
-    if mostrar and matplotlib.get_backend() not in ("Agg", "agg"):
-        plt.show()
-    plt.close()
+def generar_heterogenea() -> pd.DataFrame:
+    """Muestra 2 (fija): la equidad cae en las notas bajas"""
+    # Mismas notas que la muestra 1: solo cambia la asignación.
+    notas = generar_muestra_notas(semilla=SEMILLA_MUESTRAS)
 
-
-def visualizar_todas_poblaciones(
-    df: pd.DataFrame,
-    columnas: list[str] | None = None,
-    ruta: str | None = None,
-    mostrar: bool = True,
-) -> None:
-    """Grafica la distribución de notas segmentada por cada característica binaria.
-
-    Genera un panel por cada característica, mostrando el histograma de ``puntaje``
-    para cada uno de sus dos grupos (0 = "No", 1 = "Sí"). De este modo se
-    comparan visualmente todas las subpoblaciones de la muestra a la vez.
-
-    Args:
-        df: DataFrame con la columna ``puntaje`` y las columnas binarias.
-        columnas: Lista de columnas binarias a graficar. Si es ``None``, se
-            usan las tres características por defecto del módulo.
-        ruta: Ruta de archivo de salida. Si es ``None``, no se guarda.
-        mostrar: Si es ``True`` y el backend es interactivo, llama a ``plt.show()``.
-    """
-    if columnas is None:
-        columnas = ["es_hombre", "es_capital", "es_quintil_superior"]
-
-    sns.set_theme(style="whitegrid")
-
-    datos = df.melt(
-        id_vars=["puntaje"],
-        value_vars=columnas,
-        var_name="caracteristica",
-        value_name="grupo",
+    # Favorecidos (hombre, capital, quintil superior) hacia las notas altas.
+    cols = _asignar_correlacionada(
+        notas["puntaje"].to_numpy(),
+        _uniformes_caracteristicas(len(notas), SEMILLA_MUESTRAS),
+        fuerza=1.0,
+        invertir=(False, False, False),
+        prob_hombre=PROB_HOMBRE,
+        prob_capital=PROB_CAPITAL,
+        prob_quintil_superior=PROB_QUINTIL_SUPERIOR,
     )
-    datos["grupo"] = datos["grupo"].map({0: "No", 1: "Sí"})
+    return _armar_muestra(notas, cols)
 
-    lim_inf = float(np.floor(df["puntaje"].min()))
-    lim_sup = float(np.ceil(df["puntaje"].max())) + 1
-    bins = np.arange(lim_inf, lim_sup + 1, 1)  # ancho de bin = 1
 
-    g = sns.displot(
-        data=datos,
-        x="puntaje",
-        hue="grupo",
-        col="caracteristica",
-        kind="hist",
-        bins=bins,
-        kde=True,
-        stat="density",
-        common_norm=False,
-        height=4,
-        facet_kws={"sharey": False},
+def generar_genero_rezagado() -> pd.DataFrame:
+    """Muestra 3 (fija): interior y no clase alta arriba; las mujeres abajo"""
+    # Mismas notas que la muestra 1: solo cambia la asignación.
+    notas = generar_muestra_notas(semilla=SEMILLA_MUESTRAS)
+
+    # Género como la muestra 2; capital y quintil espejados (equidad arriba
+    cols = _asignar_correlacionada(
+        notas["puntaje"].to_numpy(),
+        _uniformes_caracteristicas(len(notas), SEMILLA_MUESTRAS),
+        fuerza=1.0,
+        invertir=(False, True, True),
+        prob_hombre=PROB_HOMBRE,
+        prob_capital=PROB_CAPITAL,
+        prob_quintil_superior=PROB_QUINTIL_SUPERIOR,
     )
-    g.set_axis_labels("Nota", "Densidad")
-    g.fig.suptitle("Distribución de notas por subpoblación", y=1.03)
-
-    if ruta is not None:
-        g.fig.savefig(ruta, dpi=120, bbox_inches="tight")
-    if mostrar and matplotlib.get_backend() not in ("Agg", "agg"):
-        plt.show()
-    plt.close("all")
+    return _armar_muestra(notas, cols)
 
 
 if __name__ == "__main__":
-    muestra = generar_muestra_notas(semilla=42)
-    muestra = agregar_caracteristicas(muestra, semilla=42)
+    # Muestras 1 a 3 del TP, fijas (semilla 42), mismas notas, distinta correlación
+    homogenea = generar_homogenea()
+    heterogenea = generar_heterogenea()
+    genero_rezagado = generar_genero_rezagado()
 
-    print(muestra.head())
+    print(homogenea.head())
     print("\nEstadísticas descriptivas de la nota:")
-    print(muestra["puntaje"].describe())
+    print(homogenea["puntaje"].describe())
     print("\nProporciones de las características binarias:")
-    print(muestra[["es_hombre", "es_capital", "es_quintil_superior"]].mean())
-
-    ruta_demo = "imagenes/muestra_notas.png"
-    visualizar_muestra(muestra, por="es_hombre", ruta=ruta_demo)
-    print(f"\nHistograma guardado en '{ruta_demo}'")
-
-    ruta_todas = "imagenes/muestra_todas_poblaciones.png"
-    visualizar_todas_poblaciones(muestra, ruta=ruta_todas)
-    print(f"Panel de todas las subpoblaciones guardado en '{ruta_todas}'")
+    print(homogenea[list(_COLUMNAS_CARACTERISTICAS)].mean())
+    print(
+        "\nMismo vector de puntajes en las tres:",
+        homogenea["puntaje"].equals(heterogenea["puntaje"])
+        and homogenea["puntaje"].equals(genero_rezagado["puntaje"]),
+    )
+    for nombre, df in [
+        ("muestra 1 (homogénea)", homogenea),
+        ("muestra 2 (heterogénea)", heterogenea),
+        ("muestra 3 (género rezagado)", genero_rezagado),
+    ]:
+        # Brecha de nota favorecido - equidad por característica (dirección)
+        brechas = {
+            col: round(
+                float(df.loc[df[col] == 1, "puntaje"].mean())
+                - float(df.loc[df[col] == 0, "puntaje"].mean()),
+                2,
+            )
+            for col in _COLUMNAS_CARACTERISTICAS
+        }
+        # Tamaños de los conjuntos de equidad frente a los mínimos 15/30/40
+        equidad = {
+            "mujeres": int((df["es_hombre"].to_numpy() == 0).sum()),
+            "interior": int((df["es_capital"].to_numpy() == 0).sum()),
+            "no clase alta": int((df["es_quintil_superior"].to_numpy() == 0).sum()),
+        }
+        print(f"{nombre}: brecha favorecido-equidad {brechas}; equidad {equidad}")

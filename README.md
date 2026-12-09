@@ -10,9 +10,12 @@ Documento interno para uso y referencia rápida del proyecto.
 
 ```
 InvOp20262C/
-├── env.yaml                  # Entorno conda (PySCIPOpt + pandas/numpy/matplotlib/seaborn)
+├── env.yaml                  # Entorno conda (PySCIPOpt + datos/viz + Jupyter)
 ├── README.md                 # Este archivo
 ├── .gitignore
+├── pyrightconfig.json        # Diagnóstico de tipos (excluye .ipynb)
+├── analisis_corridas.ipynb   # Análisis y evidencias de las corridas del algoritmo
+├── pruebas.py                # Script de pruebas rápidas
 ├── data/                     # Datos de entrada (CSV de instancias, etc.)
 ├── imagenes/                 # Figuras generadas (PNG)
 ├── LaTeX/                    # Documentos LaTeX del informe y la presentación
@@ -20,8 +23,10 @@ InvOp20262C/
 │   └── presentacion/         # Presentación/defensa (proyecto con TexMaker)
 └── modelo/                   # Modelo de programación lineal y sus activos
     ├── modelos.py            # Clase `modelo`: los 3 modelos (tipos 1, 2, 3)
+    ├── algoritmos.py         # 9 corridas + algoritmo de 5 pasos del paper (DWY)
+    ├── evaluacion.py         # Evaluación de las muestras: DWY vs trivial + estadísticas
     └── utilidades/           # Helpers (generación de muestras, etc.)
-        └── muestras.py       # Generador de muestras + visualizaciones
+        └── muestras.py       # Las 3 muestras fijas del TP (semilla 42)
 ```
 
 ## Uso de las carpetas `data/` e `imagenes/`
@@ -55,6 +60,9 @@ El entorno se define en [`env.yaml`](env.yaml) con versiones fijadas
 | `numpy`      | 2.5.5    | Álgebra numérica                         |
 | `matplotlib` | 3.11.2   | Gráficos base                            |
 | `seaborn`    | 0.13.2   | Visualización de alto nivel              |
+| `ipykernel`  | 7.4.0    | Kernel de Jupyter con este env           |
+| `nbformat`   | 5.11.1   | Lectura/escritura de notebooks           |
+| `nbclient`   | 0.11.0   | Ejecución headless del notebook          |
 
 ### Crear y activar (paso manual, desde bash)
 
@@ -91,3 +99,25 @@ Notas:
   desempate por cantidad de criterios de equidad y luego aleatorio con semilla.
 - `modelos.py` construye el modelo en el `__init__`; para resolver hay que llamar
   a `m.m.optimize()` (el objeto `m.m` es el `Model` de PySCIPOpt).
+
+## Cómo evaluar el algoritmo sobre las muestras
+
+```bash
+# Desde la raíz, con el entorno activo:
+python -m modelo.evaluacion
+```
+
+```python
+# O desde Python: DWY + benchmark trivial + 9 corridas por muestra
+from modelo.evaluacion import evaluar_tp, tabla_resumen, tabla_comparacion
+
+resultados = evaluar_tp()            # una entrada por muestra del TP
+print(tabla_resumen(resultados))     # mérito y equidad: trivial vs algoritmo
+print(tabla_comparacion(resultados))  # diferencias, robustez y lista de espera
+```
+
+- `evaluar_tp(algoritmo=...)` acepta cualquier algoritmo con el contrato del DWY
+  (`(muestra) -> (admitidos, espera, alternativas)`): la propuesta alternativa
+  se evalúa con la misma harness.
+- `analisis_corridas.ipynb` registra las evidencias de las corridas (tablas,
+  chequeos de invariantes y figuras); requiere el paquete `ipykernel` del env.
