@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 import pyscipopt as sc
+from collections.abc import Callable
 from math import ceil
 from modelo.modelos import modelo, N, m, r, q
 
@@ -69,9 +70,18 @@ def correr_modelos(
     return salida
 
 
-def algoritmo_dwy(muestra: pd.DataFrame):
+def puntaje_dwy(w: float, puntaje: float, fila: pd.Series) -> float:
+    """Nuevo puntaje del Paso 2 del paper: suma de pesos por puntaje."""
+    return w * puntaje
+
+
+def algoritmo_dwy(
+    muestra: pd.DataFrame,
+    nuevo_puntaje: Callable[[float, float, pd.Series], float] = puntaje_dwy,
+):
     """
     Se define el algoritmo descripto por el paper.
+    Con nuevo_puntaje se cambia la fórmula del Paso 2 (propuesta alternativa).
     """
     # Guardo la posición original para devolver las filas de la muestra de entrada.
     muestra = muestra.assign(posicion_original=range(len(muestra)))
@@ -84,20 +94,23 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     if corridas_p1[(1, 1)][1] == corridas_p1[(2, 1)][1] == corridas_p1[(3, 1)][1]:
         admitidos = corridas_p1[(1, 1)][1]
         puntajes = corridas_p1[(1, 1)][0].muestra["puntaje"].to_numpy()
+        ordenada = corridas_p1[(1, 1)][0].muestra
         nuevos_puntajes = {
-            i: sum(
-                PESOS_CORRIDA[it - 1]
-                for (_, it), (_, S, _) in corridas_p1.items()
-                if i in S
+            i: nuevo_puntaje(
+                sum(
+                    PESOS_CORRIDA[it - 1]
+                    for (_, it), (_, S, _) in corridas_p1.items()
+                    if i in S
+                ),
+                float(puntajes[i - 1]),
+                ordenada.iloc[i - 1],
             )
-            * float(puntajes[i - 1])
             for i in range(1, len(puntajes) + 1)
             if i not in admitidos
         }
         lista_espera = generar_lista_espera(
             corridas_p1, admitidos, nuevos_puntajes, puntajes, 20
         )
-        ordenada = corridas_p1[(1, 1)][0].muestra
         posiciones = [int(ordenada.iloc[i - 1]["posicion_original"]) for i in admitidos]
         posiciones_espera = [
             int(ordenada.iloc[i - 1]["posicion_original"]) for i in lista_espera
@@ -115,6 +128,7 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     puntajes = (
         corridas_p1[(1, 1)][0].muestra["puntaje"].to_numpy()
     )  # da igual el (m, i)
+    ordenada = corridas_p1[(1, 1)][0].muestra
     nuevos_puntajes: dict[int, float] = {}
     for i in range(1, len(puntajes) + 1):
         # No reformular a los ya seleccionados
@@ -126,11 +140,12 @@ def algoritmo_dwy(muestra: pd.DataFrame):
             for (_, it), (_, S, _) in corridas_p1.items()
             if i in S
         )
-        nuevos_puntajes[i] = w * float(puntajes[i - 1])
+        nuevos_puntajes[i] = nuevo_puntaje(
+            w, float(puntajes[i - 1]), ordenada.iloc[i - 1]
+        )
 
     # 3er Paso: Segunda selección
     # Determino cuantas personas se necesitan para cumplir los cupos
-    ordenada = corridas_p1[(1, 1)][0].muestra
     seleccionados = [i - 1 for i in admitidos_p1]
     N_nuevo = N - len(admitidos_p1)
     m_nuevo = (
@@ -236,3 +251,96 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     ]
 
     return muestra.iloc[posiciones], muestra.iloc[posiciones_espera], alternativas_rows
+
+
+# Propuesta alternativa: DWY con bonus por equidad.
+# Los bonus se suman si la persona está en varios grupos. En el multiplicativo
+# son proporciones (0.2 = 20% más) y en los aditivos son desvíos del puntaje.
+BONOS_MULT: dict[str, float] = {"mujer": 0.2, "interior": 0.3, "no_clase_alta": 0.3}
+BONOS_ADIT: dict[str, float] = {"mujer": 0.1, "interior": 0.15, "no_clase_alta": 0.15}
+
+# Variantes según dónde se aplica el bonus:
+# mult_p2: Paso 2, (1 + b) * w * p (antes o después de pesar da lo mismo)
+# adit_p2_antes: Paso 2, w * (p + b * sd)
+# adit_p2_despues: Paso 2, w * p + b * sd (también suma a los que tienen w = 0)
+# adit_p1: antes del Paso 1, p + b * sd (cambia el ranking y las 9 corridas)
+# desvio_p1: igual que adit_p1 pero b sale de la diferencia de notas de cada grupo
+VARIANTES: tuple[str, ...] = (
+    "mult_p2",
+    "adit_p2_antes",
+    "adit_p2_despues",
+    "adit_p1",
+    "desvio_p1",
+)
+
+# Columna y valor que identifican a cada grupo de equidad
+GRUPOS: dict[str, tuple[str, int]] = {
+    "mujer": ("es_hombre", 0),
+    "interior": ("es_capital", 0),
+    "no_clase_alta": ("es_quintil_superior", 0),
+}
+
+
+def bono_fila(fila: pd.Series, bonos: dict[str, float]) -> float:
+    """Suma de los bonus de los grupos de equidad a los que pertenece la fila."""
+    return sum(
+        bonos[grupo] * int(fila[col] == valor) for grupo, (col, valor) in GRUPOS.items()
+    )
+
+
+def bonos_desvio(muestra: pd.DataFrame) -> dict[str, float]:
+    """Bonus por grupo: diferencia de notas medias (resto - grupo) en desvíos."""
+    sd = float(muestra["puntaje"].std())
+    bonos: dict[str, float] = {}
+    for grupo, (col, valor) in GRUPOS.items():
+        en_grupo = muestra[col] == valor
+        diferencia = (
+            muestra.loc[~en_grupo, "puntaje"].mean()
+            - muestra.loc[en_grupo, "puntaje"].mean()
+        )
+        # Si el grupo no está en desventaja no se le da bonus
+        bonos[grupo] = max(0.0, float(diferencia) / sd)
+    return bonos
+
+
+def algoritmo_propuesta(
+    muestra: pd.DataFrame,
+    variante: str = "mult_p2",
+    bonos: dict[str, float] | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, list[pd.DataFrame]]:
+    """DWY con bonus por equidad, devuelve lo mismo que algoritmo_dwy."""
+    if variante == "desvio_p1":
+        bonos = bonos_desvio(muestra)
+    elif bonos is None:
+        bonos = BONOS_MULT if variante == "mult_p2" else BONOS_ADIT
+
+    if variante == "mult_p2":
+        return algoritmo_dwy(
+            muestra, lambda w, p, fila: (1 + bono_fila(fila, bonos)) * w * p
+        )
+
+    # Aditivos: el bonus se pasa de desvíos a puntos con el desvío general
+    sd = float(muestra["puntaje"].std())
+    if variante == "adit_p2_antes":
+        return algoritmo_dwy(
+            muestra, lambda w, p, fila: w * (p + bono_fila(fila, bonos) * sd)
+        )
+    if variante == "adit_p2_despues":
+        return algoritmo_dwy(
+            muestra, lambda w, p, fila: w * p + bono_fila(fila, bonos) * sd
+        )
+    if variante in ("adit_p1", "desvio_p1"):
+        # El bonus entra al puntaje antes de rankear: cambia las 9 corridas
+        bonificada = muestra.copy()
+        bonificada["puntaje"] = [
+            p + bono_fila(fila, bonos) * sd
+            for p, (_, fila) in zip(muestra["puntaje"], muestra.iterrows())
+        ]
+        admitidos, espera, alternativas = algoritmo_dwy(bonificada)
+        # Se devuelven las filas de la muestra original (puntaje sin bonus)
+        return (
+            muestra.loc[admitidos.index],
+            muestra.loc[espera.index],
+            [muestra.loc[a.index] for a in alternativas],
+        )
+    raise ValueError(f"Variante desconocida: {variante}")

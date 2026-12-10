@@ -10,6 +10,7 @@ from modelo.utilidades.muestras import (
     generar_genero_rezagado,
     generar_heterogenea,
     generar_homogenea,
+    generar_notas_juntas,
 )
 
 # Contrato de un algoritmo de selección: (muestra) -> (admitidos, espera, alternativas).
@@ -21,6 +22,7 @@ MUESTRAS_TP: dict[str, Callable[[], pd.DataFrame]] = {
     "homogenea": generar_homogenea,
     "heterogenea": generar_heterogenea,
     "genero_rezagado": generar_genero_rezagado,
+    "notas_juntas": generar_notas_juntas,
 }
 
 # Mínimos enteros de equidad sobre los N admitidos (mismo cálculo que algoritmos.py).

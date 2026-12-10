@@ -173,6 +173,20 @@ def generar_genero_rezagado() -> pd.DataFrame:
     return _armar_muestra(notas, cols)
 
 
+def generar_notas_juntas() -> pd.DataFrame:
+    """Muestra 4 (fija): como la homogénea pero con notas muy juntas (desvío 3)"""
+    # Misma semilla: mismo orden de notas y mismas características que la
+    # muestra 1; solo se comprime la escala (muchos postulantes parecidos).
+    notas = generar_muestra_notas(media=80.0, desviacion=3.0, semilla=SEMILLA_MUESTRAS)
+    return agregar_caracteristicas(
+        notas,
+        prob_hombre=PROB_HOMBRE,
+        prob_capital=PROB_CAPITAL,
+        prob_quintil_superior=PROB_QUINTIL_SUPERIOR,
+        semilla=SEMILLA_MUESTRAS,
+    )
+
+
 if __name__ == "__main__":
     # Muestras 1 a 3 del TP, fijas (semilla 42), mismas notas, distinta correlación
     homogenea = generar_homogenea()
