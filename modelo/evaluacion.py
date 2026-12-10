@@ -4,7 +4,7 @@ from collections.abc import Callable
 from math import ceil
 from typing import Any
 
-from modelo.algoritmos import algoritmo_dwy, correr_modelos
+from modelo.algoritmos import algoritmo_dwy, algoritmo_propio, correr_modelos
 from modelo.modelos import modelo, N, m, r, q
 from modelo.utilidades.muestras import (
     generar_genero_rezagado,
@@ -268,6 +268,43 @@ def tabla_comparacion(resultados: dict[str, dict[str, Any]]) -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
+def tabla_comparacion_propuestas(
+    resultados_dwy: dict[str, dict[str, Any]],
+    resultados_propio: dict[str, dict[str, Any]],
+) -> pd.DataFrame:
+    """DWY vs propuesta propia: solape, mérito y equidad de las dos listas."""
+    filas: list[dict[str, Any]] = []
+    for nombre, res_d in resultados_dwy.items():
+        res_p = resultados_propio[nombre]
+        sel_d = {int(p) for p in res_d["admitidos"]["participante"]}
+        sel_p = {int(p) for p in res_p["admitidos"]["participante"]}
+        sd = res_d["stats_admitidos"]
+        sp = res_p["stats_admitidos"]
+        filas.append(
+            {
+                "muestra": nombre,
+                "difieren": len(sel_d ^ sel_p),
+                "jaccard": round(len(sel_d & sel_p) / len(sel_d | sel_p), 3),
+                "media_dwy": sd["media_puntaje"],
+                "media_propio": sp["media_puntaje"],
+                "mujeres_dwy": sd["mujeres"],
+                "mujeres_propio": sp["mujeres"],
+                "interior_dwy": sd["interior"],
+                "interior_propio": sp["interior"],
+                "no_clase_dwy": sd["no_clase_alta"],
+                "no_clase_propio": sp["no_clase_alta"],
+                "suma_rankings_dwy": sd["suma_rankings"],
+                "suma_rankings_propio": sp["suma_rankings"],
+                "cupos_propio": sp["cumple_cupos"],
+                "sin_aparicion_propio": res_p["robustez"]["admitidos_sin_aparicion"],
+                "espera_media_dwy": res_d["stats_espera"]["media_puntaje"],
+                "espera_media_propio": res_p["stats_espera"]["media_puntaje"],
+                "alternativas_p4_propio": len(res_p["alternativas"]),
+            }
+        )
+    return pd.DataFrame(filas)
+
+
 if __name__ == "__main__":
     # Estadísticas del algoritmo principal sobre las tres muestras del TP.
     resultados = evaluar_tp()
@@ -281,3 +318,14 @@ if __name__ == "__main__":
         "\nComparación contra el top-50, robustez de las 9 corridas y lista de espera"
     )
     print(tabla_comparacion(resultados).to_string(index=False))
+
+    # Propuesta propia (modelo 4 de bonos por déficit, λ=1) contra el DWY.
+    resultados_propio = evaluar_tp(algoritmo=algoritmo_propio)
+    print("\nSelecciones: trivial (top-50) vs propuesta propia (modelo 4, λ=1)")
+    print(tabla_resumen(resultados_propio, "propio").to_string(index=False))
+    print("\nComparación de propuestas: DWY vs propio")
+    print(
+        tabla_comparacion_propuestas(resultados, resultados_propio).to_string(
+            index=False
+        )
+    )

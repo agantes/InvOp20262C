@@ -22,9 +22,9 @@ InvOp20262C/
 │   ├── escrito/              # Informe del Tp (proyecto con TexMaker)
 │   └── presentacion/         # Presentación/defensa (proyecto con TexMaker)
 └── modelo/                   # Modelo de programación lineal y sus activos
-    ├── modelos.py            # Clase `modelo`: los 3 modelos (tipos 1, 2, 3)
-    ├── algoritmos.py         # 9 corridas + algoritmo de 5 pasos del paper (DWY)
-    ├── evaluacion.py         # Evaluación de las muestras: DWY vs trivial + estadísticas
+    ├── modelos.py            # Clase `modelo`: tipos 1-3 del paper + tipo 4 propio (bonos)
+    ├── algoritmos.py         # 9 corridas + DWY (5 pasos) + algoritmo propio (modelo 4)
+    ├── evaluacion.py         # Evaluación: DWY y propio vs trivial + comparación
     └── utilidades/           # Helpers (generación de muestras, etc.)
         └── muestras.py       # Las 3 muestras fijas del TP (semilla 42)
 ```
@@ -118,6 +118,12 @@ print(tabla_comparacion(resultados))  # diferencias, robustez y lista de espera
 
 - `evaluar_tp(algoritmo=...)` acepta cualquier algoritmo con el contrato del DWY
   (`(muestra) -> (admitidos, espera, alternativas)`): la propuesta alternativa
-  se evalúa con la misma harness.
+  (`algoritmo_propio`, modelo 4 de bonificaciones por déficit) se evalúa con la
+  misma harness; `python -m modelo.evaluacion` imprime DWY, propio y la
+  comparación entre ambos.
+- Variantes del propio: `algoritmo_propio(muestra, lam=..., tope=...)`
+  (`lam` regula cuánto bono se aplica; `tope` escala la calibración, default 0.2).
+  Con la harness completa:
+  `evaluar_tp(algoritmo=partial(algoritmo_propio, lam=1.0, tope=0.5))`.
 - `analisis_corridas.ipynb` registra las evidencias de las corridas (tablas,
   chequeos de invariantes y figuras); requiere el paquete `ipykernel` del env.

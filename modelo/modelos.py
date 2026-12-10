@@ -13,6 +13,10 @@ m: int = 30  # % mínimo de mujeres
 r: int = 60  # % mínimo de interior (regiones)
 q: int = 80  # % mínimo de no clase alta (quintiles bajos)
 
+# Tope agregado del modelo 4 (propuesta propia, §8.17 del seguimiento): el
+# aumento total de puntajes por bonificaciones no supera el 20% del agregado.
+TOPE_AUMENTO: float = 0.2
+
 
 # Se define en formato clase por el único cambio según f objetivo
 class modelo:
@@ -25,6 +29,8 @@ class modelo:
         m: float = m,
         r: float = r,
         q: float = q,
+        bonificaciones: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        lam: float = 1.0,
     ):
         """
         Se define el modelo, las vars y restricciones correspondientes.
@@ -100,3 +106,39 @@ class modelo:
                 + (0.0002) * sc.quicksum(self.vars[i] * (i + 1) for i in range(n_K)),
                 sense="minimize",
             )
+        elif tipo == 4:
+            # Modelo propio (§8.17): max Σ x_i·(puntaje original + λ·bono por déficit)
+            # Sobre el pool del algoritmo propio viaja puntaje_original; una
+            # llamada suelta sin esa columna usa puntaje.
+            columna = (
+                "puntaje_original"
+                if "puntaje_original" in self.muestra.columns
+                else "puntaje"
+            )
+            base = self.muestra[columna].to_numpy(dtype=float)
+            alfa, beta, gamma = bonificaciones
+            # Bono aditivo por grupo con déficit: pertenece a varios, acumula
+            ajustado = base + lam * (alfa * masc_M + beta * masc_R + gamma * masc_Q)
+            self.m.setObjective(
+                sc.quicksum(self.vars[i] * ajustado[i] for i in range(n_K)),
+                sense="maximize",
+            )
+
+
+def calibrar_bonificaciones(
+    deficits: tuple[float, float, float],
+    puntajes: np.ndarray,
+    mascaras: tuple[np.ndarray, np.ndarray, np.ndarray],
+    tope: float = TOPE_AUMENTO,
+) -> tuple[float, float, float, float]:
+    """Bonos proporcionales a los déficits; k agota el tope agregado."""
+    d_m, d_r, d_q = deficits
+    masc_m, masc_r, masc_q = mascaras
+    # Bono agregado por unidad de k: k·(D_m·|M| + D_r·|R| + D_q·|Q|) <= tope·Σp
+    bono_unitario = d_m * masc_m.sum() + d_r * masc_r.sum() + d_q * masc_q.sum()
+    # Grupo satisfecho (D = 0) o sin miembros en el pool: sin bono, sin ratios
+    if bono_unitario <= 0:
+        return 0.0, 0.0, 0.0, 0.0
+    # Escala común máxima: el tope del 20% sobre el agregado queda binding
+    k = tope * float(puntajes.sum()) / float(bono_unitario)
+    return k * d_m, k * d_r, k * d_q, k

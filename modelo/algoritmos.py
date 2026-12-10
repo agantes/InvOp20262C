@@ -2,7 +2,15 @@ import pandas as pd
 import numpy as np
 import pyscipopt as sc
 from math import ceil
-from modelo.modelos import modelo, N, m, r, q
+from modelo.modelos import (
+    N,
+    TOPE_AUMENTO,
+    calibrar_bonificaciones,
+    m,
+    modelo,
+    q,
+    r,
+)
 
 # Pesos del paper por corrida: 1, 0.6 y 0.3.
 PESOS_CORRIDA = (1.0, 0.6, 0.3)
@@ -212,6 +220,186 @@ def algoritmo_dwy(muestra: pd.DataFrame):
         }
     alternativas_p4_ranks = [
         {int(mod_p4.muestra.iloc[i - 1]["ranking_original"]) for i in alternativa}
+        for alternativa in alternativas_p4
+    ]
+
+    # Paso 5: lista de espera sobre el ranking original
+    admitidos_finales = admitidos_p1 | admitidos_p4_ranks
+    lista_espera = generar_lista_espera(
+        corridas_p1, admitidos_finales, nuevos_puntajes, puntajes, 20
+    )
+
+    # Devuelvo las filas correspondientes de la muestra original
+    posiciones = [
+        int(ordenada.iloc[i - 1]["posicion_original"]) for i in admitidos_finales
+    ]
+    posiciones_espera = [
+        int(ordenada.iloc[i - 1]["posicion_original"]) for i in lista_espera
+    ]
+    alternativas_rows = [
+        muestra.iloc[
+            [int(ordenada.iloc[i - 1]["posicion_original"]) for i in alternativa]
+        ]
+        for alternativa in alternativas_p4_ranks
+    ]
+
+    return muestra.iloc[posiciones], muestra.iloc[posiciones_espera], alternativas_rows
+
+
+def algoritmo_propio(
+    muestra: pd.DataFrame, lam: float = 1.0, tope: float = TOPE_AUMENTO
+):
+    """
+    Propuesta propia: pasos 1-2 del DWY + modelo 4 de bonos por déficit.
+    """
+    # Guardo la posición original para devolver las filas de la muestra de entrada.
+    muestra = muestra.assign(posicion_original=range(len(muestra)))
+
+    # 1er Paso: Primera selección
+    # Defino los primeros modelos y realizo las nueve corridas
+    corridas_p1 = correr_modelos(muestra)
+
+    # Si las tres soluciones óptimas coinciden, la lista está completa: paso 5 y retorno
+    if corridas_p1[(1, 1)][1] == corridas_p1[(2, 1)][1] == corridas_p1[(3, 1)][1]:
+        admitidos = corridas_p1[(1, 1)][1]
+        puntajes = corridas_p1[(1, 1)][0].muestra["puntaje"].to_numpy()
+        nuevos_puntajes = {
+            i: sum(
+                PESOS_CORRIDA[it - 1]
+                for (_, it), (_, S, _) in corridas_p1.items()
+                if i in S
+            )
+            * float(puntajes[i - 1])
+            for i in range(1, len(puntajes) + 1)
+            if i not in admitidos
+        }
+        lista_espera = generar_lista_espera(
+            corridas_p1, admitidos, nuevos_puntajes, puntajes, 20
+        )
+        ordenada = corridas_p1[(1, 1)][0].muestra
+        posiciones = [int(ordenada.iloc[i - 1]["posicion_original"]) for i in admitidos]
+        posiciones_espera = [
+            int(ordenada.iloc[i - 1]["posicion_original"]) for i in lista_espera
+        ]
+
+        return muestra.iloc[posiciones], muestra.iloc[posiciones_espera], []
+
+    # Analizo la intersección de las soluciones
+    admitidos_p1 = (
+        corridas_p1[(1, 1)][1] & corridas_p1[(2, 1)][1] & corridas_p1[(3, 1)][1]
+    )
+
+    # 2do Paso: Generar nuevos puntajes sinteticos según corridas
+    # Genero los puntajes
+    puntajes = (
+        corridas_p1[(1, 1)][0].muestra["puntaje"].to_numpy()
+    )  # da igual el (m, i)
+    nuevos_puntajes: dict[int, float] = {}
+    for i in range(1, len(puntajes) + 1):
+        # No reformular a los ya seleccionados
+        if i in admitidos_p1:
+            continue
+        # Suma de los pesos según corrida sin distinguir modelo
+        w = sum(
+            PESOS_CORRIDA[it - 1]
+            for (_, it), (_, S, _) in corridas_p1.items()
+            if i in S
+        )
+        nuevos_puntajes[i] = w * float(puntajes[i - 1])
+
+    # 3er Paso: Segunda selección
+    # Determino cuantas personas se necesitan para cumplir los cupos
+    ordenada = corridas_p1[(1, 1)][0].muestra
+    seleccionados = [i - 1 for i in admitidos_p1]
+    N_nuevo = N - len(admitidos_p1)
+    # Déficits absolutos de representación (§8.17): cupo entero menos lo que el
+    # paso 1 ya cubre; 0 si el grupo ya cumplió su objetivo.
+    d_m = max(
+        0,
+        ceil((m / 100) * N)
+        - int((ordenada["es_hombre"].to_numpy()[seleccionados] == 0).sum()),
+    )
+    d_r = max(
+        0,
+        ceil((r / 100) * N)
+        - int((ordenada["es_capital"].to_numpy()[seleccionados] == 0).sum()),
+    )
+    d_q = max(
+        0,
+        ceil((q / 100) * N)
+        - int((ordenada["es_quintil_superior"].to_numpy()[seleccionados] == 0).sum()),
+    )
+    # Porcentajes equivalentes para las restricciones de la clase modelo
+    m_nuevo = 100 * d_m / N_nuevo
+    r_nuevo = 100 * d_r / N_nuevo
+    q_nuevo = 100 * d_q / N_nuevo
+
+    # Los nuevos puntajes reordenan la muestra dentro de la clase modelo
+    muestra_nueva = ordenada.copy()
+    muestra_nueva["puntaje_original"] = muestra_nueva["puntaje"]
+    muestra_nueva["ranking_original"] = range(1, len(muestra_nueva) + 1)
+    muestra_nueva["puntaje"] = [
+        nuevos_puntajes.get(i, 0.0) for i in range(1, len(muestra_nueva) + 1)
+    ]
+    # Los admitidos del Paso 1 ya están registrados: se sacan antes de reordenar
+    muestra_nueva = muestra_nueva.drop(index=seleccionados).reset_index(drop=True)
+
+    # 4to Paso (punto de inflexión con el DWY): el modelo 4 de bonificaciones
+    # por déficit corre siempre como segunda selección; no hay unicidad previa
+    # que lo habilite ni desempate por suma de puntajes del modelo 1.
+    # Calibración sin variables de selección: α, β, γ proporcionales a los
+    # déficits y escala k que agota el tope agregado del 20% (§8.17).
+    puntajes_pool = muestra_nueva["puntaje_original"].to_numpy(dtype=float)
+    mascaras_pool = (
+        (muestra_nueva["es_hombre"].to_numpy() == 0),
+        (muestra_nueva["es_capital"].to_numpy() == 0),
+        (muestra_nueva["es_quintil_superior"].to_numpy() == 0),
+    )
+    alfa, beta, gamma, _ = calibrar_bonificaciones(
+        (d_m, d_r, d_q), puntajes_pool, mascaras_pool, tope
+    )
+    mod4 = modelo(
+        4,
+        muestra_nueva,
+        N=N_nuevo,
+        m=m_nuevo,
+        r=r_nuevo,
+        q=q_nuevo,
+        bonificaciones=(alfa, beta, gamma),
+        lam=lam,
+    )
+    mod4.m.hideOutput()
+    mod4.m.optimize()
+
+    # Sin solución: el pool no cubre los faltantes (no debería ocurrir, el run 1
+    # del modelo 2 garantiza un completamiento factible del pool).
+    if mod4.m.getNSols() == 0:
+        raise ValueError(
+            f"Modelo 4 sin solución: el pool no admite {N_nuevo} seleccionados "
+            f"con los cupos {d_m}/{d_r}/{d_q}."
+        )
+    # Tolerancia >0.5, SCIP devuelve binarias como 0.9999999999999997
+    admitidos_p4 = {i + 1 for i, v in enumerate(mod4.vars) if mod4.m.getVal(v) > 0.5}
+    # Empates del modelo 4: demás soluciones óptimas con igual valor objetivo
+    v_opt4 = float(mod4.m.getObjVal())
+    alternativas_p4: list[set[int]] = []
+    vistos = {frozenset(admitidos_p4)}
+    for sol in mod4.m.getSols():
+        if abs(mod4.m.getSolObjVal(sol) - v_opt4) > 1e-6:
+            continue
+        S = frozenset(
+            i + 1 for i, v in enumerate(mod4.vars) if mod4.m.getSolVal(sol, v) > 0.5
+        )
+        if S not in vistos:
+            vistos.add(S)
+            alternativas_p4.append(set(S))
+
+    # Los puestos del modelo 4 se reconvierten al ranking original
+    admitidos_p4_ranks = {
+        int(mod4.muestra.iloc[i - 1]["ranking_original"]) for i in admitidos_p4
+    }
+    alternativas_p4_ranks = [
+        {int(mod4.muestra.iloc[i - 1]["ranking_original"]) for i in alternativa}
         for alternativa in alternativas_p4
     ]
 
