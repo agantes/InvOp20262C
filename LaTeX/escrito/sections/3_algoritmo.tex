@@ -1,13 +1,15 @@
 \section{Algoritmo de selección}
 
+% TODO : verificar cosas raras de las sección 3.2, hay una parte que esta mal de la segunda tabla creo. Aparte verificar contenido y regenerar uno mismo, queda como draft alfa
+
 \subsection{Aclaraciones implementación Algoritmo Duran y Wolf-Yadlin}
 La contrucción y prueba del algoritmo descripto en \cite{duran2011} es aproximada y no total. En la implementación del código se neglecta el mecánismo de lista de espera que esta presente en el material fuente y se saca por completo de la implementación actual dado que opinamos que no tiene uso en este caso. \\
 
 Por otro lado, el algoritmo no consigue cobertura del paso 4 con ninguna muestra, pequeña aclaración de que este trabajo no tiene como enfoque generar una cobertura completa del código o tener una suite de \textit{tests} para asegurar cierto grado de correctitud más que los chqueos básicos. Como se menciona en el paper , queda incluido el mecanismo de presentar un empate para consideración en la etapa del paso 4 (no verificada por falta de cobertura).\\
 
-Además, recordemos según lo mencionado en \ref{seccion_muestras}, por como quedaron definidas las muestras, el algoritmo jamas encuentra un modelo sin solución posible, ni siquiera aplicando los cortes de soluciones óptimas previamente encontradas en el paso 1.
+Además, recordemos según lo mencionado en \ref{seccion_muestras}, por como quedaron definidas las muestras, el algoritmo jamas encuentra un modelo sin solución posible, ni siquiera aplicando los cortes de soluciones óptimas previamente encontradas en el paso 1.\\
 
-El cuadro de ejecuciones por muestra sale del notebook de análisis (\texttt{analisis\_corridas.ipynb}), que corre una copia exacta del flujo de pasos y registra, para cada muestra, qué pasos se realizaron.
+El cuadro de ejecuciones por muestra, que corre una copia exacta del flujo de pasos y registra, para cada muestra, qué pasos se realizaron.
 
 \begin{table}[ht]
 \centering

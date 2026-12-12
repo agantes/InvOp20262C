@@ -189,7 +189,6 @@
 \def\se{\let\ifsetuperror\iftrue}
 \def\ifsetuperror{%
     \let\ifsetuperror\iffalse
-    \ifx\Materia\relax\se\errhelp={Te olvidaste de proveer una \materia{}.}\fi
     \ifx\Titulo\relax\se\errhelp={Te olvidaste de proveer un \titulo{}.}\fi
     \edef\mlist{\the\intlist}\ifx\mlist\empty\se%
     \errhelp={Tenes que proveer al menos un \integrante{nombre}{lu}{email}.}\fi
@@ -205,16 +204,14 @@
     \ifsetuperror\errmessage{Faltan datos de la caratula! Ingresar 'h' para mas informacion.}\fi
     \thispagestyle{empty}
     \begin{center}
+    \includegraphics[width=4cm]{logo_uba.jpg}\\[1em]
     \vspace*{\stretch{2}}
-    {\LARGE\textbf{\Materia}}\\[1em]
-    \ifx\Submateria\relax\else{\Large \Submateria}\\[0.5em]\fi
-    \ifx\Fecha\relax\else{\Large \Fecha}\\[0.5em]\fi
+    {\Large \textbf{\Titulo}}\\[0.8em]
+    {\Large \Subtitulo}
     \par\vspace{\stretch{1}}
     {\large Facultad de Ciencias Exactas y Naturales}\\[0.5em]
     {\large Universidad de Buenos Aires}
-    \par\vspace{\stretch{3}}
-    {\Large \textbf{\Titulo}}\\[0.8em]
-    {\Large \Subtitulo}
+    \ifx\Fecha\relax\else\\[0.5em]{\large \Fecha}\fi
     \par\vspace{\stretch{3}}
     \ifx\Grupo\relax\else\textbf{\Grupo}\par\bigskip\fi
     \tablaIntegrantes
