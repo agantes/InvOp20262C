@@ -7,7 +7,7 @@ import numpy as np
 #   m, r, q  : porcentajes mínimos de mujeres (conjunto M), de interior/regiones
 #              (conjunto R) y de no clase alta/quintiles bajos (conjunto Q)
 #   K        : conjunto de postulantes; |K| sale del tamaño de la muestra
-# Porcentajes 30/60/80: los que usa el paper en 2007 y 2009 (en 2008 fueron 30/55/70).
+# Porcentajes del paper (2007 y 2009; en 2008 fueron 30/55/70)
 N: int = 50  # cantidad de admitidos
 m: int = 30  # % mínimo de mujeres
 r: int = 60  # % mínimo de interior (regiones)
@@ -27,7 +27,7 @@ class modelo:
         q: float = q,
     ):
         """
-        Se define el modelo, las vars y restricciones correspondientes.
+        Se define el modelo, las vars y restricciones correspondientes
         """
         # Modelo y vars booleanas
         self.m = sc.Model()
@@ -85,10 +85,10 @@ class modelo:
                 sense="minimize",
             )
         elif tipo == 3:
-            # Definición de y (variable de epígrafe: y >= ranking del último elegido)
+            # Variable de epígrafe
             self.y = self.m.addVar(name="y", vtype="C", lb=0)
 
-            # Corte epígrafe: i*x_i <= y  para todo i (y queda = puesto del último)
+            # i*x_i <= y para todo i (y queda = puesto del último)
             for i in range(n_K):
                 self.m.addCons(
                     self.vars[i] * (i + 1) <= self.y, name=f"epigrafe_{i + 1}"
