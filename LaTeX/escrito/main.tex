@@ -1,31 +1,19 @@
 \documentclass[11pt, a4paper, onecolumn, oneside]{article}
 \usepackage[utf8]{inputenc}
-%Ajusta un corrector siome de texto para que minimamente no vivamos googleando palabras.
 \usepackage[spanish,es-tabla]{babel}
 \usepackage{vmargin}
-%Se encarga de los margenes y distribucion espacial.
 \usepackage{fancyhdr}
-%Distribución de página, footers y headers.
 \usepackage[dvipsnames]{xcolor}
-%Colores varios, chequear en el marcador de favs para ver variedad. Encerras en corchetes lo que va con color y ahi inicializas el comando {\color{color que quieras}}{texto}.
 \usepackage{multicol}
-%Multicolumnas que funcan con el enviroment {multicols} le sigue {cantidad de columnas} y se usa \columnbreak para cambiar de columna. Bastante más flexible que el formato de minipage.
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{mathtools}
 \usepackage{stmaryrd}
-%Simbolos matemáticos.
 \usepackage[pdftex]{graphicx}
-%Imágenes. La opcion pdftex es la que exige caratula.sty para no chocar opciones.
 \usepackage{hyperref}
-%Crea hiperviculos para el indice y direcciona automaticamente.
 \usepackage{tcolorbox}
-%Te deja usar unas cajitas simpaticas.
 \usepackage{minipage-marginpar}
-% Genera mini pags
-\usepackage{subfig}  % permite el uso de graficos en paralelo
-
-% Caratula dc-tex en variante solo texto: sin logos ni macros externas
+\usepackage{subfig}
 \usepackage[txt]{caratula}
 
 \graphicspath{{imagenes/}}
@@ -62,14 +50,11 @@
 
 \begin{document}
 
-% Datos de la caratula
 \titulo{Trabajo Práctico de Aplicaciones}
 \subtitulo{Consigna 2: Master}
 \fecha{Segundo cuatrimestre de 2026}
 \materia{Investigación Operativa}
-%\grupo{Grupo 0} % TODO numero de grupo si corresponde
 
-% TODO reemplazar por los integrantes reales del equipo
 \integrante{Apellido, Nombre 1}{000/00}{email1@dominio.com}
 \integrante{Apellido, Nombre 2}{000/00}{email2@dominio.com}
 \integrante{Apellido, Nombre 3}{000/00}{email3@dominio.com}
