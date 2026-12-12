@@ -1,120 +1,93 @@
-\documentclass[a4paper,12pt]{article}
-\usepackage[dvipsnames]{xcolor}
-\usepackage[T1]{fontenc}   
-\usepackage{fancybox, calc}
+\documentclass[11pt, a4paper, onecolumn, oneside]{article}
 \usepackage[utf8]{inputenc}
-\usepackage[spanish]{babel}
-\usepackage{makeidx} 
-\usepackage{amsmath}
-\usepackage{bm}
-\usepackage{amsfonts}
-\usepackage{amsthm}
-\usepackage{latexsym}
-\usepackage{wasysym}
-\usepackage{amssymb}
-\usepackage{stmaryrd} 
-\usepackage{csquotes} 
-% \usepackage{biblatex}
-\usepackage{cancel}
-\AtBeginEnvironment{proof}{\small}
-\usepackage{mathtools}
-\usepackage{hyperref}
-\usepackage{tzplot}
-\usepackage{wasysym}
-\usepackage{adjustbox}
-\usepackage{tipx}
-\usepackage{wrapfig}
-%\usepackage{subfig}
-\usepackage{float}
-% Package to change margin size
-\usepackage{anysize}
-\marginsize{2cm}{2cm}{1cm}{2cm}
-% Package to make headers
+%Ajusta un corrector siome de texto para que minimamente no vivamos googleando palabras.
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{vmargin}
+%Se encarga de los margenes y distribucion espacial.
 \usepackage{fancyhdr}
-\renewcommand{\headrulewidth}{0pt}
-%Para los graficos
-\usepackage{graphicx}
-\graphicspath{ {figuras/} }
-\renewcommand{\figurename}{Figura}
-\renewcommand{\spanishtablename}{Tabla}
-\usepackage[font=small,labelfont=bf, justification=centering]{caption}
-\usepackage{subcaption}
-% Package for highligths
-\usepackage{soul}
-% Colors for the references links
+%Distribución de página, footers y headers.
+\usepackage[dvipsnames]{xcolor}
+%Colores varios, chequear en el marcador de favs para ver variedad. Encerras en corchetes lo que va con color y ahi inicializas el comando {\color{color que quieras}}{texto}.
+\usepackage{multicol}
+%Multicolumnas que funcan con el enviroment {multicols} le sigue {cantidad de columnas} y se usa \columnbreak para cambiar de columna. Bastante más flexible que el formato de minipage.
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{stmaryrd}
+%Simbolos matemáticos.
+\usepackage[pdftex]{graphicx}
+%Imágenes. La opcion pdftex es la que exige caratula.sty para no chocar opciones.
+\usepackage{hyperref}
+%Crea hiperviculos para el indice y direcciona automaticamente.
+\usepackage{tcolorbox}
+%Te deja usar unas cajitas simpaticas.
+\usepackage{minipage-marginpar}
+% Genera mini pags
+\usepackage{subfig}  % permite el uso de graficos en paralelo
 
-% Package to link references
-\hypersetup{
-	colorlinks=true,
-	linkcolor=black,
-	citecolor=blue,
-	filecolor=blue,      
-	urlcolor=blue,
+% Caratula dc-tex en variante solo texto: sin logos ni macros externas
+\usepackage[txt]{caratula}
+
+\graphicspath{{imagenes/}}
+
+\setmargins{1.8cm}{1cm}{17.3cm}{25cm}{5pt}{1cm}{0pt}{1cm}
+
+\pagestyle{fancy}
+\setlength{\headheight}{16pt}
+
+\renewcommand{\footrulewidth}{1pt}
+\renewcommand{\headrulewidth}{1pt}
+
+\lhead{FCEyN - UBA}
+\chead{Trabajo Práctico de Aplicaciones}
+\rhead{Investigación Operativa 2C 2026}
+
+\lfoot{}
+\cfoot{\thepage}
+\rfoot{}
+
+\newcommand{\result}[1]{\Longrightarrow\boxed{\color{blue}{#1}}}
+
+\newcommand{\ec}[1]{\textbf{(\ref{#1})}}
+
+\newcommand{\fig}[3]
+{
+	\begin{figure}[ht]
+		\begin{center}
+			\includegraphics[scale=#2]{#1}
+			\caption{#3}
+		\end{center}
+	\end{figure}
 }
 
-% Package for lorem ipsum
-\usepackage{lipsum}
-% Package for multicolumn
-\usepackage{multicol}
-\usepackage{multirow}
-\setlength\columnsep{18pt}
-% Sets bastract
-\renewenvironment{abstract}
-{\par\noindent\textbf{Resumen}\ \ignorespaces \\}
-{\par\noindent\medskip}
-\renewcommand{\contentsname}{Índice}
-\renewcommand{\refname}{Bibliografía}
-\makeatletter
-\newcommand\footnoteref[1]{\protected@xdef\@thefnmark{\ref{#1}}\@footnotemark}
-\makeatother
-\numberwithin{equation}{section}
-\numberwithin{table}{section}
-\numberwithin{figure}{section}
-
-
-
-
 \begin{document}
-	% Makes header
-	\pagestyle{fancy}
-	\thispagestyle{empty}
-	\fancyhead[R]{\textit{}}
-	\fancyhead[L]{}
-	\begin{center}
-		\Large{\textbf{Ondas estacionarias en cuerdas y tubos de Kundt}}
-		\vspace{0.4cm}
-		\normalsize
-		\\ Omar Khalid Daus, Agustín De Leonardis Armani,  Augusto Gantes \\
-		\vspace{0.1cm}
-		\textit{\href{mailto:khalidaus123@gmail.com}{khalidaus123@gmail.com}, \href{mailto:agustindeleonardisarmani@gmail.com}{agustindeleonardisarmani@gmail.com},  \href{mailto:gantesaugusto3@gmail.com}{gantesaugusto3@gmail.com}} 
-		\\
-		\textit{Laboratorio II}
-		\small{- Turno Martes y Jueves 8-14 - Universidad de Buenos Aires -}
-		\textit{FCEyN - 25/02/2024}
-		\medskip
-		\normalsize
-	\end{center}
-	{\color{gray}\hrule}
-	\vspace{0.4cm}
-	%RESUMEN
-	\begin{abstract}
-		\indent 
-		\small
-		
-		En este trabajo estudiamos los modos de vibración en cuerdas y un tubo de Kundt. En primer lugar nos centramos en dos cuerdas de nailon de distinto diámetro, para las cuales determinamos su densidad lineal y variando la frecuencia medimos los primeros cinco modos para cinco cargas diferentes. Con esos datos pudimos poner a prueba el modelo de ondas estacionarias para una cuerda uniforme e inextensible.\\
-		Luego proseguimos a estudiar las ondas sonoras en un tubo de Kundt. En las mismas medimos los modos de vibración y para dos de ellos de cada configuración registramos la tensión pico a pico en distintas posiciones. De estas experiencias caracterizamos cada configuración y obtuvimos valores para la velocidad del sonido. Finalmente, excitamos el sistema con una onda cuadrada de baja frecuencia y con la descomposición en Fourier vimos las frecuencias de vibración del sistema y calculamos un último valor para la velocidad del sonido.
-		
-		
-		
-	\end{abstract}
-	{\color{gray}\hrule}
-	
-	%CUERPO
-	\input{./sections/1_intro.tex}
-	\input{./sections/2_Ondas transversales.tex}
-	\input{./sections/3_Ondas longitudinales.tex}
-	\input{./sections/4_conclusion.tex}
-	\input{./sections/5_apendix.tex}
-	\include{sections/Bibliography.tex}
-	
+
+% Datos de la caratula
+\titulo{Trabajo Práctico de Aplicaciones}
+\subtitulo{Consigna 2: Master}
+\fecha{Segundo cuatrimestre de 2026}
+\materia{Investigación Operativa}
+%\grupo{Grupo 0} % TODO numero de grupo si corresponde
+
+% TODO reemplazar por los integrantes reales del equipo
+\integrante{Apellido, Nombre 1}{000/00}{email1@dominio.com}
+\integrante{Apellido, Nombre 2}{000/00}{email2@dominio.com}
+\integrante{Apellido, Nombre 3}{000/00}{email3@dominio.com}
+\integrante{Apellido, Nombre 4}{000/00}{email4@dominio.com}
+
+\maketitle
+
+\tableofcontents
+
+\newpage
+
+\input{sections/1_intro}
+\input{sections/2_marco_teorico}
+\input{sections/3_algoritmo}
+\input{sections/4_propuesta}
+\input{sections/5_resultados}
+\input{sections/6_conclusion}
+\input{sections/7_apendix}
+\include{sections/Bibliography}
+
 \end{document}
