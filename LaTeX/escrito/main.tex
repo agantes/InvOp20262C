@@ -1,0 +1,120 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[T1]{fontenc}   
+\usepackage{fancybox, calc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{makeidx} 
+\usepackage{amsmath}
+\usepackage{bm}
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage{latexsym}
+\usepackage{wasysym}
+\usepackage{amssymb}
+\usepackage{stmaryrd} 
+\usepackage{csquotes} 
+% \usepackage{biblatex}
+\usepackage{cancel}
+\AtBeginEnvironment{proof}{\small}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\usepackage{tzplot}
+\usepackage{wasysym}
+\usepackage{adjustbox}
+\usepackage{tipx}
+\usepackage{wrapfig}
+%\usepackage{subfig}
+\usepackage{float}
+% Package to change margin size
+\usepackage{anysize}
+\marginsize{2cm}{2cm}{1cm}{2cm}
+% Package to make headers
+\usepackage{fancyhdr}
+\renewcommand{\headrulewidth}{0pt}
+%Para los graficos
+\usepackage{graphicx}
+\graphicspath{ {figuras/} }
+\renewcommand{\figurename}{Figura}
+\renewcommand{\spanishtablename}{Tabla}
+\usepackage[font=small,labelfont=bf, justification=centering]{caption}
+\usepackage{subcaption}
+% Package for highligths
+\usepackage{soul}
+% Colors for the references links
+
+% Package to link references
+\hypersetup{
+	colorlinks=true,
+	linkcolor=black,
+	citecolor=blue,
+	filecolor=blue,      
+	urlcolor=blue,
+}
+
+% Package for lorem ipsum
+\usepackage{lipsum}
+% Package for multicolumn
+\usepackage{multicol}
+\usepackage{multirow}
+\setlength\columnsep{18pt}
+% Sets bastract
+\renewenvironment{abstract}
+{\par\noindent\textbf{Resumen}\ \ignorespaces \\}
+{\par\noindent\medskip}
+\renewcommand{\contentsname}{Índice}
+\renewcommand{\refname}{Bibliografía}
+\makeatletter
+\newcommand\footnoteref[1]{\protected@xdef\@thefnmark{\ref{#1}}\@footnotemark}
+\makeatother
+\numberwithin{equation}{section}
+\numberwithin{table}{section}
+\numberwithin{figure}{section}
+
+
+
+
+\begin{document}
+	% Makes header
+	\pagestyle{fancy}
+	\thispagestyle{empty}
+	\fancyhead[R]{\textit{}}
+	\fancyhead[L]{}
+	\begin{center}
+		\Large{\textbf{Ondas estacionarias en cuerdas y tubos de Kundt}}
+		\vspace{0.4cm}
+		\normalsize
+		\\ Omar Khalid Daus, Agustín De Leonardis Armani,  Augusto Gantes \\
+		\vspace{0.1cm}
+		\textit{\href{mailto:khalidaus123@gmail.com}{khalidaus123@gmail.com}, \href{mailto:agustindeleonardisarmani@gmail.com}{agustindeleonardisarmani@gmail.com},  \href{mailto:gantesaugusto3@gmail.com}{gantesaugusto3@gmail.com}} 
+		\\
+		\textit{Laboratorio II}
+		\small{- Turno Martes y Jueves 8-14 - Universidad de Buenos Aires -}
+		\textit{FCEyN - 25/02/2024}
+		\medskip
+		\normalsize
+	\end{center}
+	{\color{gray}\hrule}
+	\vspace{0.4cm}
+	%RESUMEN
+	\begin{abstract}
+		\indent 
+		\small
+		
+		En este trabajo estudiamos los modos de vibración en cuerdas y un tubo de Kundt. En primer lugar nos centramos en dos cuerdas de nailon de distinto diámetro, para las cuales determinamos su densidad lineal y variando la frecuencia medimos los primeros cinco modos para cinco cargas diferentes. Con esos datos pudimos poner a prueba el modelo de ondas estacionarias para una cuerda uniforme e inextensible.\\
+		Luego proseguimos a estudiar las ondas sonoras en un tubo de Kundt. En las mismas medimos los modos de vibración y para dos de ellos de cada configuración registramos la tensión pico a pico en distintas posiciones. De estas experiencias caracterizamos cada configuración y obtuvimos valores para la velocidad del sonido. Finalmente, excitamos el sistema con una onda cuadrada de baja frecuencia y con la descomposición en Fourier vimos las frecuencias de vibración del sistema y calculamos un último valor para la velocidad del sonido.
+		
+		
+		
+	\end{abstract}
+	{\color{gray}\hrule}
+	
+	%CUERPO
+	\input{./sections/1_intro.tex}
+	\input{./sections/2_Ondas transversales.tex}
+	\input{./sections/3_Ondas longitudinales.tex}
+	\input{./sections/4_conclusion.tex}
+	\input{./sections/5_apendix.tex}
+	\include{sections/Bibliography.tex}
+	
+\end{document}
