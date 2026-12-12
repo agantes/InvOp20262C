@@ -22,8 +22,8 @@ InvOp20262C/
 │   ├── escrito/              # Informe del Tp (proyecto con TexMaker)
 │   └── presentacion/         # Presentación/defensa (proyecto con TexMaker)
 └── modelo/                   # Modelo de programación lineal y sus activos
-    ├── modelos.py            # Clase `modelo`: tipos 1-3 del paper + tipo 4 propio (bonos)
-    ├── algoritmos.py         # 9 corridas + DWY (5 pasos) + algoritmo propio (modelo 4)
+    ├── modelos.py            # Clase `modelo`: los 3 modelos del paper (tipos 1-3)
+    ├── algoritmos.py         # 9 corridas + DWY (Pasos 1 a 4) + propuesta propia (bonos)
     ├── evaluacion.py         # Evaluación: DWY y propio vs trivial + comparación
     └── utilidades/           # Helpers (generación de muestras, etc.)
         └── muestras.py       # Las 3 muestras fijas del TP (semilla 42)
@@ -113,17 +113,19 @@ from modelo.evaluacion import evaluar_tp, tabla_resumen, tabla_comparacion
 
 resultados = evaluar_tp()            # una entrada por muestra del TP
 print(tabla_resumen(resultados))     # mérito y equidad: trivial vs algoritmo
-print(tabla_comparacion(resultados))  # diferencias, robustez y lista de espera
+print(tabla_comparacion(resultados))  # diferencias y robustez de las 9 corridas
 ```
 
 - `evaluar_tp(algoritmo=...)` acepta cualquier algoritmo con el contrato del DWY
-  (`(muestra) -> (admitidos, espera, alternativas)`): la propuesta alternativa
-  (`algoritmo_propio`, modelo 4 de bonificaciones por déficit) se evalúa con la
-  misma harness; `python -m modelo.evaluacion` imprime DWY, propio y la
-  comparación entre ambos.
-- Variantes del propio: `algoritmo_propio(muestra, lam=..., tope=...)`
-  (`lam` regula cuánto bono se aplica; `tope` escala la calibración, default 0.2).
-  Con la harness completa:
-  `evaluar_tp(algoritmo=partial(algoritmo_propio, lam=1.0, tope=0.5))`.
+  (`(muestra) -> (admitidos, alternativas)`): la propuesta alternativa
+  (`algoritmo_propio`, DWY con el puntaje del paso 2 bonificado por déficit) se
+  evalúa con la misma harness; `python -m modelo.evaluacion` imprime DWY, propio
+  y la comparación entre ambos.
+- El Paso 5 del paper (lista de espera de 20) no forma parte del pipeline: por
+  decisión del equipo, ambos algoritmos devuelven sólo admitidos y alternativas.
+- Variantes del propio: `algoritmo_propio(muestra, boost=..., tope=...)`
+  (`tope`, default 2.0, fija la escala del techo del bono; `boost` ∈ [0, 1]
+  modera: 0 = paper exacto, 1 = techo). Con la harness completa:
+  `evaluar_tp(algoritmo=partial(algoritmo_propio, boost=0.5))`.
 - `analisis_corridas.ipynb` registra las evidencias de las corridas (tablas,
   chequeos de invariantes y figuras); requiere el paquete `ipykernel` del env.

@@ -28,16 +28,9 @@ for tipo in (1, 2, 3):
     print(f"Modelo {tipo}: {estado}, valor = {m.m.getObjVal():.4f}")
     print("  rankings elegidos:", elegidos)
 
-admitidos, espera, alternativas = algoritmo_dwy(muestra)
+admitidos, alternativas = algoritmo_dwy(muestra)
 print("\nAlgoritmo DWY")
-print(
-    "Admitidos:",
-    len(admitidos),
-    "| Lista de espera:",
-    len(espera),
-    "| Alternativas empatadas:",
-    len(alternativas),
-)
+print("Admitidos:", len(admitidos), "| Alternativas empatadas:", len(alternativas))
 print(
     "Mujeres:",
     (admitidos.es_hombre == 0).sum(),

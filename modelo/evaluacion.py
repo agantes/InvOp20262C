@@ -12,7 +12,7 @@ from modelo.utilidades.muestras import (
     generar_homogenea,
 )
 
-# Contrato de un algoritmo de selección: (muestra) -> (admitidos, espera, alternativas).
+# Contrato de un algoritmo de selección: (muestra) -> (admitidos, alternativas).
 # El algoritmo principal es el del paper (DWY); la propuesta alternativa que venga
 # después debe cumplir el mismo contrato para reusar esta evaluación completa.
 
@@ -156,7 +156,7 @@ def estadisticas_corridas(
 def evaluar_muestra(
     muestra: pd.DataFrame,
     algoritmo: Callable[
-        [pd.DataFrame], tuple[pd.DataFrame, pd.DataFrame, list[pd.DataFrame]]
+        [pd.DataFrame], tuple[pd.DataFrame, list[pd.DataFrame]]
     ] = algoritmo_dwy,
 ) -> dict[str, Any]:
     """Evalúa un algoritmo de selección sobre una muestra, contra el benchmark."""
@@ -169,10 +169,9 @@ def evaluar_muestra(
     resultado["trivial"] = trivial
     resultado["stats_trivial"] = estadisticas_seleccion(trivial, ordenada)
 
-    # Algoritmo principal: admite, arma la lista de espera y posibles empates del P4.
-    admitidos, espera, alternativas = algoritmo(muestra)
+    # Algoritmo principal: admite y posibles empates del P4.
+    admitidos, alternativas = algoritmo(muestra)
     resultado["admitidos"] = admitidos
-    resultado["espera"] = espera
     resultado["alternativas"] = alternativas
     resultado["stats_admitidos"] = estadisticas_seleccion(admitidos, ordenada)
     resultado["comparacion"] = comparar_con_trivial(admitidos, trivial)
@@ -183,24 +182,6 @@ def evaluar_muestra(
     resultado["corridas"] = {k: (S, obj) for k, (_, S, obj) in corridas.items()}
     resultado["tabla_corridas"] = tabla_corridas
     resultado["frecuencia"] = frecuencia
-
-    # Lista de espera: cuántos salieron de las corridas vs relleno por puntaje crudo.
-    puesto_a_participante = {
-        k + 1: int(p) for k, p in enumerate(ordenada["participante"])
-    }
-    aparecidos = {puesto_a_participante[i] for _, S, _ in corridas.values() for i in S}
-    de_corridas = sum(1 for p in espera["participante"] if int(p) in aparecidos)
-    resultado["stats_espera"] = {
-        "n": len(espera),
-        "media_puntaje": (
-            round(float(espera["puntaje"].to_numpy().mean()), 2) if len(espera) else 0.0
-        ),
-        "mujeres": int((espera["es_hombre"].to_numpy() == 0).sum()),
-        "interior": int((espera["es_capital"].to_numpy() == 0).sum()),
-        "no_clase_alta": int((espera["es_quintil_superior"].to_numpy() == 0).sum()),
-        "de_corridas": de_corridas,
-        "relleno": len(espera) - de_corridas,
-    }
 
     # Robustez de los admitidos: frecuencia mínima y núcleo en todas las corridas.
     freq = {
@@ -219,7 +200,7 @@ def evaluar_muestra(
 
 def evaluar_tp(
     algoritmo: Callable[
-        [pd.DataFrame], tuple[pd.DataFrame, pd.DataFrame, list[pd.DataFrame]]
+        [pd.DataFrame], tuple[pd.DataFrame, list[pd.DataFrame]]
     ] = algoritmo_dwy,
 ) -> dict[str, dict[str, Any]]:
     """Función principal: aplica el algoritmo a las tres muestras del TP."""
@@ -244,7 +225,7 @@ def tabla_resumen(
 
 
 def tabla_comparacion(resultados: dict[str, dict[str, Any]]) -> pd.DataFrame:
-    """Comparación contra el trivial, robustez y espera: una fila por muestra."""
+    """Comparación contra el trivial y robustez: una fila por muestra."""
     filas: list[dict[str, Any]] = []
     for nombre, res in resultados.items():
         empates: dict[int, int] = res["robustez"]["empates_valor"]
@@ -259,9 +240,6 @@ def tabla_comparacion(resultados: dict[str, dict[str, Any]]) -> pd.DataFrame:
                 "empates_valor_m1": empates.get(1, 0),
                 "empates_valor_m2": empates.get(2, 0),
                 "empates_valor_m3": empates.get(3, 0),
-                "espera_media": res["stats_espera"]["media_puntaje"],
-                "espera_de_corridas": res["stats_espera"]["de_corridas"],
-                "espera_relleno": res["stats_espera"]["relleno"],
                 "alternativas_p4": len(res["alternativas"]),
             }
         )
@@ -297,8 +275,6 @@ def tabla_comparacion_propuestas(
                 "suma_rankings_propio": sp["suma_rankings"],
                 "cupos_propio": sp["cumple_cupos"],
                 "sin_aparicion_propio": res_p["robustez"]["admitidos_sin_aparicion"],
-                "espera_media_dwy": res_d["stats_espera"]["media_puntaje"],
-                "espera_media_propio": res_p["stats_espera"]["media_puntaje"],
                 "alternativas_p4_propio": len(res_p["alternativas"]),
             }
         )
@@ -314,14 +290,14 @@ if __name__ == "__main__":
     )
     print("Selecciones: trivial (top-50) vs algoritmo del paper (DWY)")
     print(tabla_resumen(resultados, "DWY").to_string(index=False))
-    print(
-        "\nComparación contra el top-50, robustez de las 9 corridas y lista de espera"
-    )
+    print("\nComparación contra el top-50 y robustez de las 9 corridas")
     print(tabla_comparacion(resultados).to_string(index=False))
 
-    # Propuesta propia (modelo 4 de bonos por déficit, λ=1) contra el DWY.
+    # Propuesta propia (bonos por déficit, boost=1 = techo) contra el DWY.
     resultados_propio = evaluar_tp(algoritmo=algoritmo_propio)
-    print("\nSelecciones: trivial (top-50) vs propuesta propia (modelo 4, λ=1)")
+    print(
+        "\nSelecciones: trivial (top-50) vs propuesta propia (bonos, boost=1 = techo)"
+    )
     print(tabla_resumen(resultados_propio, "propio").to_string(index=False))
     print("\nComparación de propuestas: DWY vs propio")
     print(
