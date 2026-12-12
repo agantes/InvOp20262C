@@ -7,9 +7,7 @@ Por otro lado, el algoritmo no consigue cobertura del paso 4 con ninguna muestra
 
 Además, recordemos según lo mencionado en \ref{seccion_muestras}, por como quedaron definidas las muestras, el algoritmo jamas encuentra un modelo sin solución posible, ni siquiera aplicando los cortes de soluciones óptimas previamente encontradas en el paso 1.
 
-\subsection{Resultados de aplicación a muestras}
-
-Se corrió el algoritmo sobre las cuatro muestras de \ref{seccion_muestras} y se registró, para cada una, qué pasos se realizaron efectivamente. La verificación sale del notebook de análisis (\texttt{analisis\_corridas.ipynb}), que corre una copia exacta del flujo de pasos por muestra y devuelve la lista de tuplas \textit{(paso, se realizó)} para los pasos 1 a 4.
+El cuadro de ejecuciones por muestra sale del notebook de análisis (\texttt{analisis\_corridas.ipynb}), que corre una copia exacta del flujo de pasos y registra, para cada muestra, qué pasos se realizaron.
 
 \begin{table}[ht]
 \centering
@@ -27,4 +25,44 @@ Notas juntas & $\checkmark$ & $\checkmark$ & $\checkmark$ & --- \\
 \end{tabular}
 \end{table}
 
-En ninguna muestra la primera selección completa la lista sola (los tres óptimos del primer \textit{run} de cada modelo no coinciden), con lo que los pasos 2 y 3 se cubren siempre. El paso 4 no se dispara en ninguna muestra: ninguna corrida de la segunda selección empata el valor objetivo de la primera, así que la lista final queda completa sin pasar por el desempate. Es la falta de cobertura mencionada en las aclaraciones de arriba, ahora respaldada con la evidencia registrada por muestra.
+\subsection{Resultados de aplicación a muestras}
+
+Aplicar el paso 1 a una muestra son las nueve corridas de la primera selección: tres modelos, tres corridas cada uno, acumulando cortes no-good que excluyen la solución óptima anterior. En las cuatro muestras los tres óptimos del primer \textit{run} comparten casi toda la lista y la intersección deja afuera entre 2 y 8 postulantes, que son los que quedan en juego para el paso 3; como los tres óptimos del primer \textit{run} nunca coinciden del todo, la primera selección no completa la lista sola en ninguna muestra. La Tabla \ref{tab:paso1} resume el óptimo de cada modelo y los diagnósticos de las corridas.
+
+\begin{table}[ht]
+\centering
+\caption{Primera selección por muestra: óptimo de cada modelo (primer run), intersección de los tres óptimos y empates de valor entre corridas por modelo}
+\label{tab:paso1}
+\begin{tabular}{lccccc}
+\hline
+Muestra & M1 & M2 & M3 & Intersección & Empates M1/M2/M3 \\
+\hline
+Homogénea & 4355.14 & 1300 & 54.2608 & 48 & 0/0/0 \\
+Heterogénea & 3716.60 & 2392 & 85.4958 & 42 & 3/1/0 \\
+Género rezagado & 4316.10 & 1380 & 64.2810 & 46 & 0/1/1 \\
+Notas juntas & 4089.92 & 1300 & 54.2608 & 48 & 0/0/0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Con los cortes no-good el objetivo empeora monótonamente corrida a corrida: baja en el M1, que maximiza puntaje, y sube en el M2 y el M3, que minimizan. Las únicas detenciones de esa monotonía son los empates de valor con conjuntos distintos que cuenta la última columna; el caso más marcado es la \textbf{heterogénea}, donde las tres corridas del M1 resuelven el mismo valor 3716.60 con listas diferentes.
+
+El paso 3 reordena el pool ---la muestra sin la intersección, reponderada por los puntajes sintéticos del paso 2--- y vuelve a correr el modelo 2 con los cupos restantes. La Tabla \ref{tab:paso3} registra las tres corridas sobre cada pool.
+
+\begin{table}[ht]
+\centering
+\caption{Segunda selección por muestra: corridas del modelo 2 sobre el pool (objetivos run 1/2/3) y diagnósticos}
+\label{tab:paso3}
+\begin{tabular}{lcccc}
+\hline
+Muestra & Pool & M2 (run 1/2/3) & Empates run 1 & Final = intersección + run 1 \\
+\hline
+Homogénea & 2 & 3/4/5 & 0 & Sí \\
+Heterogénea & 8 & 39/41/43 & 0 & Sí \\
+Género rezagado & 4 & 11/13/14 & 0 & Sí \\
+Notas juntas & 2 & 3/4/5 & 0 & Sí \\
+\hline
+\end{tabular}
+\end{table}
+
+Ninguna corrida posterior empata el valor del primer \textit{run}, así que el paso 4 no se dispara y la lista final queda completa con la intersección del paso 1 más el primer \textit{run} del paso 3 en las cuatro muestras, como registra el cuadro de ejecuciones de las aclaraciones. La \textbf{homogénea} y \textbf{notas juntas} comparten composición del pool (Tabla \ref{tab:composicion}) y terminan con la misma dinámica: intersección de 48, pool de 2 y los mismos elegidos en las tres corridas del paso 3.
