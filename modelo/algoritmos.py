@@ -63,6 +63,9 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     # Defino los primeros modelos y realizo las nueve corridas
     corridas_p1 = correr_modelos(muestra)
 
+    # Cobertura de pasos de la muestra; verificar_cobertura replica este registro
+    pasos_realizados: set[int] = {1}
+
     # Si las tres soluciones óptimas coinciden, la lista está completa
     if corridas_p1[(1, 1)][1] == corridas_p1[(2, 1)][1] == corridas_p1[(3, 1)][1]:
         admitidos = corridas_p1[(1, 1)][1]
@@ -70,6 +73,8 @@ def algoritmo_dwy(muestra: pd.DataFrame):
         posiciones = [int(ordenada.iloc[i - 1]["posicion_original"]) for i in admitidos]
 
         return muestra.iloc[posiciones], []
+
+    pasos_realizados.add(2)  # cobertura: nuevos puntajes sintéticos
 
     # Analizo la intersección de las soluciones
     admitidos_p1 = (
@@ -142,6 +147,7 @@ def algoritmo_dwy(muestra: pd.DataFrame):
     corridas_p3 = correr_modelos(
         muestra_nueva, tipos=(2,), N=N_nuevo, m=m_nuevo, r=r_nuevo, q=q_nuevo
     )
+    pasos_realizados.add(3)  # cobertura: segunda selección
 
     # Corridas que empatan el valor objetivo de la primera
     admitidos_p4: set[int] = set()
@@ -154,6 +160,7 @@ def algoritmo_dwy(muestra: pd.DataFrame):
         # Óptimo único, la lista queda completa
         admitidos_p4 = corridas_p3[(2, 1)][1]
     else:
+        pasos_realizados.add(4)  # cobertura: desempate entre óptimas
         # Paso 4: Uso el modelo 1 para desempatar entre las óptimas por max suma de puntajes
         corridas_p4: dict[tuple[int, int], tuple[modelo, set[int], float]] = {}
         for (_, it), (mod, S, _) in optimas.items():
@@ -237,6 +244,9 @@ def algoritmo_propio(
     # Defino los primeros modelos y realizo las nueve corridas
     corridas_p1 = correr_modelos(muestra)
 
+    # Cobertura de pasos de la muestra; verificar_cobertura replica este registro
+    pasos_realizados: set[int] = {1}
+
     # Si las tres soluciones óptimas coinciden, la lista está completa
     if corridas_p1[(1, 1)][1] == corridas_p1[(2, 1)][1] == corridas_p1[(3, 1)][1]:
         admitidos = corridas_p1[(1, 1)][1]
@@ -244,6 +254,8 @@ def algoritmo_propio(
         posiciones = [int(ordenada.iloc[i - 1]["posicion_original"]) for i in admitidos]
 
         return muestra.iloc[posiciones], []
+
+    pasos_realizados.add(2)  # cobertura: nuevos puntajes sintéticos
 
     # Analizo la intersección de las soluciones
     admitidos_p1 = (
@@ -331,6 +343,7 @@ def algoritmo_propio(
     corridas_p3 = correr_modelos(
         muestra_nueva, tipos=(2,), N=N_nuevo, m=m_nuevo, r=r_nuevo, q=q_nuevo
     )
+    pasos_realizados.add(3)  # cobertura: segunda selección
 
     # Corridas que empatan el valor objetivo de la primera
     admitidos_p4: set[int] = set()
@@ -343,6 +356,7 @@ def algoritmo_propio(
         # Óptimo único, la lista queda completa
         admitidos_p4 = corridas_p3[(2, 1)][1]
     else:
+        pasos_realizados.add(4)  # cobertura: desempate entre óptimas
         # Paso 4: Uso el modelo 1 para desempatar entre las óptimas por max suma de puntajes
         corridas_p4: dict[tuple[int, int], tuple[modelo, set[int], float]] = {}
         for (_, it), (mod, S, _) in optimas.items():
@@ -382,3 +396,129 @@ def algoritmo_propio(
     ]
 
     return muestra.iloc[posiciones], alternativas_rows
+
+
+# --- Verificación de cobertura ---
+
+
+def verificar_cobertura(
+    muestra: pd.DataFrame, boost: float = 0.0, tope: float = TOPE_AUMENTO
+) -> list[tuple[int, bool]]:
+    """
+    Copia exacta del flujo de pasos de los algoritmos que nada más devuelve la
+    cobertura de una muestra: qué pasos se realizaron.
+
+    Con ``boost=0`` replica el flujo de ``algoritmo_dwy`` (el bono entra
+    multiplicado por cero) y con el ``boost`` y ``tope`` de ``algoritmo_propio``
+    el de la propuesta, sin ensuciar la firma de ninguno: recorre los mismos
+    pasos (mismas corridas y mismas condiciones de corte y empate) y solo
+    informa la cobertura en lugar de la selección.
+
+    Args:
+        muestra: Muestra de postulantes, una fila por participante.
+        boost: Peso del bono por déficit (0.0: flujo del paper; 1.0: propio).
+        tope: Tope agregado del bono, solo relevante cuando ``boost > 0``.
+
+    Returns:
+        Lista de tuplas ``(paso, realizado)`` para los pasos 1 a 4: el número
+        de paso en primera posición y en la segunda si la muestra lo recorrió.
+    """
+    # Misma guardia que algoritmo_propio: boost fuera de [0, 1] no es un flujo válido
+    if not 0 <= boost <= 1:
+        raise ValueError(
+            f"boost={boost} fuera de rango: debe estar entre 0 (algoritmo del "
+            f"paper) y 1 (techo del bono)."
+        )
+
+    # 1er Paso: Primera selección; este paso siempre se realiza
+    pasos_realizados: set[int] = {1}
+    corridas_p1 = correr_modelos(muestra)
+
+    # Rama corta del Paso 1: la primera selección completa la lista
+    if corridas_p1[(1, 1)][1] == corridas_p1[(2, 1)][1] == corridas_p1[(3, 1)][1]:
+        return [(paso, paso in pasos_realizados) for paso in (1, 2, 3, 4)]
+
+    # Analizo la intersección de las soluciones
+    ordenada = corridas_p1[(1, 1)][0].muestra
+    admitidos_p1 = (
+        corridas_p1[(1, 1)][1] & corridas_p1[(2, 1)][1] & corridas_p1[(3, 1)][1]
+    )
+
+    # 2do Paso: Generar nuevos puntajes sinteticos según corridas
+    pasos_realizados.add(2)
+    puntajes = ordenada["puntaje"].to_numpy()
+    seleccionados = [i - 1 for i in admitidos_p1]
+    d_m = max(
+        0,
+        ceil((m / 100) * N)
+        - int((ordenada["es_hombre"].to_numpy()[seleccionados] == 0).sum()),
+    )
+    d_r = max(
+        0,
+        ceil((r / 100) * N)
+        - int((ordenada["es_capital"].to_numpy()[seleccionados] == 0).sum()),
+    )
+    d_q = max(
+        0,
+        ceil((q / 100) * N)
+        - int((ordenada["es_quintil_superior"].to_numpy()[seleccionados] == 0).sum()),
+    )
+
+    # Bonos por déficit como algoritmo_propio; a boost=0 no alteran los puntajes
+    en_pool = np.ones(len(ordenada), dtype=bool)
+    en_pool[seleccionados] = False
+    alfa, beta, gamma, _ = calibrar_bonificaciones(
+        (d_m, d_r, d_q),
+        ordenada["puntaje"].to_numpy(dtype=float)[en_pool],
+        (
+            (ordenada["es_hombre"].to_numpy() == 0)[en_pool],
+            (ordenada["es_capital"].to_numpy() == 0)[en_pool],
+            (ordenada["es_quintil_superior"].to_numpy() == 0)[en_pool],
+        ),
+        tope,
+    )
+    bonos = (
+        alfa * (ordenada["es_hombre"].to_numpy() == 0)
+        + beta * (ordenada["es_capital"].to_numpy() == 0)
+        + gamma * (ordenada["es_quintil_superior"].to_numpy() == 0)
+    )
+
+    nuevos_puntajes: dict[int, float] = {}
+    for i in range(1, len(puntajes) + 1):
+        # No reformular a los ya seleccionados
+        if i in admitidos_p1:
+            continue
+        # Suma de los pesos según corrida sin distinguir modelo
+        w = sum(
+            PESOS_CORRIDA[it - 1]
+            for (_, it), (_, S, _) in corridas_p1.items()
+            if i in S
+        )
+        # El bono entra antes de la ponderación por w
+        nuevos_puntajes[i] = w * (float(puntajes[i - 1]) + boost * float(bonos[i - 1]))
+
+    # 3er Paso: Segunda selección sobre el pool sin los admitidos del Paso 1
+    N_nuevo = N - len(admitidos_p1)
+    m_nuevo = 100 * d_m / N_nuevo
+    r_nuevo = 100 * d_r / N_nuevo
+    q_nuevo = 100 * d_q / N_nuevo
+    muestra_nueva = ordenada.copy()
+    muestra_nueva["puntaje"] = [
+        nuevos_puntajes.get(i, 0.0) for i in range(1, len(muestra_nueva) + 1)
+    ]
+    # Se sacan los admitidos del Paso 1 antes de reordenar
+    muestra_nueva = muestra_nueva.drop(index=seleccionados).reset_index(drop=True)
+
+    # Mismo loop de ejecución que el de corridas con un solo modelo
+    corridas_p3 = correr_modelos(
+        muestra_nueva, tipos=(2,), N=N_nuevo, m=m_nuevo, r=r_nuevo, q=q_nuevo
+    )
+    pasos_realizados.add(3)
+
+    # Paso 4: solo si otra corrida empata el valor objetivo de la primera
+    v_opt = corridas_p3[(2, 1)][2]
+    empates = sum(1 for (_, _, obj) in corridas_p3.values() if abs(obj - v_opt) < 1e-6)
+    if empates > 1:
+        pasos_realizados.add(4)
+
+    return [(paso, paso in pasos_realizados) for paso in (1, 2, 3, 4)]
