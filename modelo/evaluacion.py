@@ -1,10 +1,9 @@
-import numpy as np
 import pandas as pd
 from collections.abc import Callable
 from math import ceil
 from typing import Any
 
-from modelo.algoritmos import algoritmo_dwy, algoritmo_propio, correr_modelos
+from modelo.algoritmos import PESOS_CORRIDA, algoritmo_dwy, correr_modelos
 from modelo.modelos import modelo, N, m, r, q
 from modelo.utilidades.muestras import (
     generar_genero_rezagado,
@@ -13,19 +12,17 @@ from modelo.utilidades.muestras import (
     generar_notas_juntas,
 )
 
-# Contrato de un algoritmo de selección: (muestra) -> (admitidos, alternativas).
-# El algoritmo principal es el del paper (DWY); la propuesta alternativa que venga
-# después debe cumplir el mismo contrato para reusar esta evaluación completa.
+# Contrato de los algoritmos evaluados: (muestra) -> (admitidos, alternativas)
 
-# Muestras fijas del TP: mismas notas, distinta correlación nota-característica.
-MUESTRAS_TP: dict[str, Callable[[], pd.DataFrame]] = {
+# Muestras fijas del TP (las tres primeras comparten notas)
+MUESTRAS: dict[str, Callable[[], pd.DataFrame]] = {
     "homogenea": generar_homogenea,
     "heterogenea": generar_heterogenea,
     "genero_rezagado": generar_genero_rezagado,
     "notas_juntas": generar_notas_juntas,
 }
 
-# Mínimos enteros de equidad sobre los N admitidos (mismo cálculo que algoritmos.py).
+# Mínimos enteros de equidad sobre los N admitidos (mismo cálculo que algoritmos.py)
 MIN_MUJERES: int = ceil((m / 100) * N)
 MIN_INTERIOR: int = ceil((r / 100) * N)
 MIN_NO_CLASE_ALTA: int = ceil((q / 100) * N)
@@ -33,7 +30,7 @@ MIN_NO_CLASE_ALTA: int = ceil((q / 100) * N)
 
 def ordenar_muestra(muestra: pd.DataFrame, semilla: int = 42) -> pd.DataFrame:
     """Muestra ordenada igual que los modelos: puntaje, categorías, desempate."""
-    # Se reusa la clase modelo para garantizar el mismo ranking que usan los modelos.
+    # Reuso de la clase modelo para el mismo ranking de los modelos
     return modelo(1, muestra, semilla=semilla).muestra
 
 
@@ -48,18 +45,17 @@ def estadisticas_seleccion(
     seleccion: pd.DataFrame, ordenada: pd.DataFrame
 ) -> dict[str, Any]:
     """Mérito, equidad y rankings de una selección (filas de la muestra)."""
-    # Puesto 1..|K| de cada participante en el ranking común a los tres modelos.
+    # Puesto 1..|K| en el ranking común a los tres modelos
     puesto = {int(p): k + 1 for k, p in enumerate(ordenada["participante"])}
     puestos = [puesto[int(p)] for p in seleccion["participante"]]
 
-    # Composición de equidad y faltantes contra los mínimos del TP.
+    # Composición de equidad y faltantes contra los mínimos del TP
     mujeres = int((seleccion["es_hombre"].to_numpy() == 0).sum())
     interior = int((seleccion["es_capital"].to_numpy() == 0).sum())
     no_clase_alta = int((seleccion["es_quintil_superior"].to_numpy() == 0).sum())
     fila: dict[str, Any] = {
         "n": len(seleccion),
         "media_puntaje": round(float(seleccion["puntaje"].to_numpy().mean()), 2),
-        "suma_puntajes": round(float(seleccion["puntaje"].to_numpy().sum()), 2),
         "mujeres": mujeres,
         "interior": interior,
         "no_clase_alta": no_clase_alta,
@@ -74,7 +70,7 @@ def estadisticas_seleccion(
         and fila["faltan_interior"] == 0
         and fila["faltan_no_clase_alta"] == 0
     )
-    # Cupos exactos: los que quedan justos en su mínimo (restricciones activas).
+    # Cupos que quedan justos en su mínimo (restricciones activas)
     fila["cupos_exactos"] = ", ".join(
         nombre
         for nombre, conteo, minimo in (
@@ -91,7 +87,7 @@ def comparar_con_trivial(
     admitidos: pd.DataFrame, trivial: pd.DataFrame
 ) -> dict[str, Any]:
     """Diferencias entre la selección del algoritmo y el benchmark trivial."""
-    # Por participante: cuántos del top-50 quedaron afuera y cuánto mérito se cedió.
+    # Cuántos del top-50 quedaron afuera y cuánto mérito se cedió
     sel = {int(p) for p in admitidos["participante"]}
     top = {int(p) for p in trivial["participante"]}
     return {
@@ -105,12 +101,11 @@ def comparar_con_trivial(
     }
 
 
-def estadisticas_corridas(
+def estadisticas_paso1(
     corridas: dict[tuple[int, int], tuple[modelo, set[int], float]],
-    ordenada: pd.DataFrame,
-) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    """Tabla de objetivos por corrida, frecuencias y diagnósticos de robustez."""
-    # Tabla tidy: una fila por (tipo, corrida) con su valor objetivo.
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Primera selección: objetivos por corrida y diagnósticos."""
+    # Una fila por (tipo, corrida) con su valor objetivo
     tabla = pd.DataFrame(
         [
             {"tipo": tipo, "corrida": it, "objetivo": round(obj, 4), "n": len(S)}
@@ -118,25 +113,11 @@ def estadisticas_corridas(
         ]
     )
 
-    # Frecuencia de aparición por puesto del ranking a lo largo de las corridas.
-    apariciones = np.zeros(len(ordenada), dtype=int)
-    for _, S, _ in corridas.values():
-        for i in S:
-            apariciones[i - 1] += 1
-    frecuencia = pd.DataFrame(
-        {
-            "participante": ordenada["participante"].to_numpy(),
-            "puesto": np.arange(1, len(ordenada) + 1),
-            "puntaje": ordenada["puntaje"].to_numpy(),
-        }
-    )
-    frecuencia["apariciones"] = apariciones
-
-    # Diagnósticos del Paso 1: intersección, coincidencia de los run 1 y aparecidos.
+    # Intersección y coincidencia de los run 1 de los tres modelos
     s11 = corridas[(1, 1)][1]
     s21 = corridas[(2, 1)][1]
     s31 = corridas[(3, 1)][1]
-    # Empates de valor entre corridas de un mismo modelo con conjuntos distintos.
+    # Empates de valor entre corridas de un mismo modelo con conjuntos distintos
     empates: dict[int, int] = {}
     for tipo in sorted({t for t, _ in corridas}):
         serie = [(S, obj) for (t, _), (_, S, obj) in corridas.items() if t == tipo]
@@ -149,10 +130,99 @@ def estadisticas_corridas(
     diagnosticos: dict[str, Any] = {
         "inter_p1": len(s11 & s21 & s31),
         "run1_coincide": s11 == s21 == s31,
-        "aparecidos": len(set().union(*(S for _, S, _ in corridas.values()))),
         "empates_valor": empates,
     }
-    return tabla, frecuencia, diagnosticos
+    return tabla, diagnosticos
+
+
+def estadisticas_paso3(
+    corridas: dict[tuple[int, int], tuple[modelo, set[int], float]],
+    ordenada: pd.DataFrame,
+    admitidos: pd.DataFrame,
+) -> dict[str, Any]:
+    """Segunda selección: corridas y si la lista final sale de la primera de ellas."""
+    s11 = corridas[(1, 1)][1]
+    s21 = corridas[(2, 1)][1]
+    s31 = corridas[(3, 1)][1]
+    if s11 == s21 == s31:
+        # Los tres run 1 coinciden: la primera selección ya completó la lista
+        return {
+            "rama_corta": True,
+            "n_nuevo": 0,
+            "tabla": None,
+            "empates_run1": 0,
+            "final_es_run1": True,
+        }
+    admitidos_p1 = s11 & s21 & s31
+
+    # Puntaje nuevo: el original por el peso de sus apariciones
+    puntajes = ordenada["puntaje"].to_numpy()
+    nuevos: dict[int, float] = {}
+    for i in range(1, len(puntajes) + 1):
+        if i in admitidos_p1:
+            continue
+        w = sum(
+            PESOS_CORRIDA[it - 1] for (_, it), (_, S, _) in corridas.items() if i in S
+        )
+        nuevos[i] = w * float(puntajes[i - 1])
+
+    # Cupos de la segunda selección: mínimos menos lo que la intersección cubre
+    seleccionados = [i - 1 for i in admitidos_p1]
+    p1 = ordenada.iloc[seleccionados]
+    n_nuevo = N - len(admitidos_p1)
+    m_nuevo = 100 * max(0, MIN_MUJERES - int((p1["es_hombre"] == 0).sum())) / n_nuevo
+    r_nuevo = 100 * max(0, MIN_INTERIOR - int((p1["es_capital"] == 0).sum())) / n_nuevo
+    q_nuevo = (
+        100
+        * max(0, MIN_NO_CLASE_ALTA - int((p1["es_quintil_superior"] == 0).sum()))
+        / n_nuevo
+    )
+
+    # Pool: la muestra sin la intersección, reordenada por puntaje nuevo
+    pool = ordenada.copy()
+    pool["puntaje_original"] = pool["puntaje"]
+    pool["puntaje"] = [nuevos.get(i, 0.0) for i in range(1, len(pool) + 1)]
+    pool = pool.drop(index=seleccionados).reset_index(drop=True)
+    corridas_p3 = correr_modelos(
+        pool, tipos=(2,), N=n_nuevo, m=m_nuevo, r=r_nuevo, q=q_nuevo
+    )
+
+    # Una fila por corrida: objetivo, tamaño y elegidos en participantes
+    pool_ordenada = corridas_p3[(2, 1)][0].muestra
+    tabla = pd.DataFrame(
+        [
+            {
+                "corrida": it,
+                "objetivo": round(obj, 4),
+                "n": len(S),
+                "elegidos": sorted(
+                    int(pool_ordenada.iloc[i - 1]["participante"]) for i in S
+                ),
+            }
+            for (_, it), (_, S, obj) in sorted(corridas_p3.items())
+        ]
+    )
+
+    # Empates contra la primera corrida: dispararían el paso 4
+    s_opt = corridas_p3[(2, 1)][1]
+    v_opt = corridas_p3[(2, 1)][2]
+    empates = sum(
+        1
+        for (_, it), (_, S, obj) in corridas_p3.items()
+        if it > 1 and abs(obj - v_opt) < 1e-6 and S != s_opt
+    )
+
+    # La lista final contra la intersección más el óptimo de la primera corrida
+    inter = {int(ordenada.iloc[i - 1]["participante"]) for i in admitidos_p1}
+    run1 = {int(pool_ordenada.iloc[i - 1]["participante"]) for i in s_opt}
+    final = {int(p) for p in admitidos["participante"]}
+    return {
+        "rama_corta": False,
+        "n_nuevo": n_nuevo,
+        "tabla": tabla,
+        "empates_run1": empates,
+        "final_es_run1": final == inter | run1,
+    }
 
 
 def evaluar_muestra(
@@ -162,53 +232,40 @@ def evaluar_muestra(
     ] = algoritmo_dwy,
 ) -> dict[str, Any]:
     """Evalúa un algoritmo de selección sobre una muestra, contra el benchmark."""
-    resultado: dict[str, Any] = {"muestra": muestra}
+    resultado: dict[str, Any] = {}
     ordenada = ordenar_muestra(muestra)
-    resultado["ordenada"] = ordenada
 
-    # Benchmark: el top-N del ranking, ciego a la equidad.
+    # Benchmark trivial: top-N del ranking, ciego a la equidad
     trivial = ordenada.head(N)
-    resultado["trivial"] = trivial
     resultado["stats_trivial"] = estadisticas_seleccion(trivial, ordenada)
 
-    # Algoritmo principal: admite y posibles empates del P4.
+    # Algoritmo principal: admitidos y posibles empates del P4
     admitidos, alternativas = algoritmo(muestra)
     resultado["admitidos"] = admitidos
     resultado["alternativas"] = alternativas
     resultado["stats_admitidos"] = estadisticas_seleccion(admitidos, ordenada)
     resultado["comparacion"] = comparar_con_trivial(admitidos, trivial)
 
-    # Las 9 corridas del Paso 1: deterministas, idénticas a las que usó el algoritmo.
+    # Las 9 corridas del Paso 1: deterministas, idénticas a las que usó el algoritmo
     corridas = correr_modelos(muestra)
-    tabla_corridas, frecuencia, diagnosticos = estadisticas_corridas(corridas, ordenada)
-    resultado["corridas"] = {k: (S, obj) for k, (_, S, obj) in corridas.items()}
+    tabla_corridas, diagnosticos = estadisticas_paso1(corridas)
     resultado["tabla_corridas"] = tabla_corridas
-    resultado["frecuencia"] = frecuencia
+    resultado["paso1"] = diagnosticos
 
-    # Robustez de los admitidos: frecuencia mínima y núcleo en todas las corridas.
-    freq = {
-        int(p): int(a)
-        for p, a in zip(frecuencia["participante"], frecuencia["apariciones"])
-    }
-    freqs_admitidos = [freq[int(p)] for p in admitidos["participante"]]
-    resultado["robustez"] = {
-        **diagnosticos,
-        "freq_min_admitidos": min(freqs_admitidos),
-        "nucleo_todas_corridas": sum(1 for f in freqs_admitidos if f == len(corridas)),
-        "admitidos_sin_aparicion": sum(1 for f in freqs_admitidos if f == 0),
-    }
+    # Segunda selección: réplica del paso 3 del paper sobre el pool
+    resultado["paso3"] = estadisticas_paso3(corridas, ordenada, admitidos)
     return resultado
 
 
-def evaluar_tp(
+def evaluar_algoritmo(
     algoritmo: Callable[
         [pd.DataFrame], tuple[pd.DataFrame, list[pd.DataFrame]]
     ] = algoritmo_dwy,
 ) -> dict[str, dict[str, Any]]:
-    """Función principal: aplica el algoritmo a las tres muestras del TP."""
+    """Función principal que aplica el algoritmo a cada muestra definida"""
     return {
         nombre: evaluar_muestra(generador(), algoritmo)
-        for nombre, generador in MUESTRAS_TP.items()
+        for nombre, generador in MUESTRAS.items()
     }
 
 
@@ -227,18 +284,16 @@ def tabla_resumen(
 
 
 def tabla_comparacion(resultados: dict[str, dict[str, Any]]) -> pd.DataFrame:
-    """Comparación contra el trivial y robustez: una fila por muestra."""
+    """Comparación contra el trivial y diagnósticos del Paso 1: una fila por muestra."""
     filas: list[dict[str, Any]] = []
     for nombre, res in resultados.items():
-        empates: dict[int, int] = res["robustez"]["empates_valor"]
+        empates: dict[int, int] = res["paso1"]["empates_valor"]
         filas.append(
             {
                 "muestra": nombre,
                 **res["comparacion"],
-                "inter_p1": res["robustez"]["inter_p1"],
-                "run1_coincide": res["robustez"]["run1_coincide"],
-                "freq_min_admitidos": res["robustez"]["freq_min_admitidos"],
-                "nucleo_todas_corridas": res["robustez"]["nucleo_todas_corridas"],
+                "inter_p1": res["paso1"]["inter_p1"],
+                "run1_coincide": res["paso1"]["run1_coincide"],
                 "empates_valor_m1": empates.get(1, 0),
                 "empates_valor_m2": empates.get(2, 0),
                 "empates_valor_m3": empates.get(3, 0),
@@ -276,34 +331,50 @@ def tabla_comparacion_propuestas(
                 "suma_rankings_dwy": sd["suma_rankings"],
                 "suma_rankings_propio": sp["suma_rankings"],
                 "cupos_propio": sp["cumple_cupos"],
-                "sin_aparicion_propio": res_p["robustez"]["admitidos_sin_aparicion"],
                 "alternativas_p4_propio": len(res_p["alternativas"]),
             }
         )
     return pd.DataFrame(filas)
 
 
-if __name__ == "__main__":
-    # Estadísticas del algoritmo principal sobre las tres muestras del TP.
-    resultados = evaluar_tp()
+def probar_muestra(muestra: pd.DataFrame) -> None:
+    """Recorrido en consola: pool, los 3 modelos, DWY y comparación contra el trivial."""
+    ordenada = ordenar_muestra(muestra)
+
+    # Cuántos hay de cada grupo en el pool
+    pool = estadisticas_seleccion(muestra, ordenada)
+    print(
+        f"Mujeres: {pool['mujeres']} | Interior: {pool['interior']} | "
+        f"No clase alta: {pool['no_clase_alta']}"
+    )
+
+    # Una corrida por modelo: valor óptimo y puestos elegidos
+    for (tipo, _), (_, S, obj) in correr_modelos(muestra, corridas=1).items():
+        print(f"Modelo {tipo}: optimal, valor = {obj:.4f}")
+        print("  rankings elegidos:", sorted(S))
+
+    admitidos, alternativas = algoritmo_dwy(muestra)
+    adm = estadisticas_seleccion(admitidos, ordenada)
+    print("\nAlgoritmo DWY")
+    print(f"Admitidos: {adm['n']} | Alternativas empatadas: {len(alternativas)}")
+    print(
+        f"Mujeres: {adm['mujeres']} | Interior: {adm['interior']} | "
+        f"No clase alta: {adm['no_clase_alta']}"
+    )
+    print("Participantes admitidos:", sorted(admitidos["participante"].tolist()))
+
+    # Baseline trivial: top-N del ranking, sin DWY
+    trivial = ordenada.head(N)
+    triv = estadisticas_seleccion(trivial, ordenada)
+    comp = comparar_con_trivial(admitidos, trivial)
+    print("\nTrivial (primeros 50 del ranking, sin algoritmo)")
+    print(
+        f"Mujeres: {triv['mujeres']} | Interior: {triv['interior']} | "
+        f"No clase alta: {triv['no_clase_alta']}"
+    )
     print(
         f"Mínimos exigidos: {MIN_MUJERES} mujeres / {MIN_INTERIOR} interior / "
-        f"{MIN_NO_CLASE_ALTA} no clase alta\n"
+        f"{MIN_NO_CLASE_ALTA} no clase alta"
     )
-    print("Selecciones: trivial (top-50) vs algoritmo del paper (DWY)")
-    print(tabla_resumen(resultados, "DWY").to_string(index=False))
-    print("\nComparación contra el top-50 y robustez de las 9 corridas")
-    print(tabla_comparacion(resultados).to_string(index=False))
-
-    # Propuesta propia (bonos por déficit, boost=1 = techo) contra el DWY.
-    resultados_propio = evaluar_tp(algoritmo=algoritmo_propio)
-    print(
-        "\nSelecciones: trivial (top-50) vs propuesta propia (bonos, boost=1 = techo)"
-    )
-    print(tabla_resumen(resultados_propio, "propio").to_string(index=False))
-    print("\nComparación de propuestas: DWY vs propio")
-    print(
-        tabla_comparacion_propuestas(resultados, resultados_propio).to_string(
-            index=False
-        )
-    )
+    print(f"Media: {triv['media_puntaje']} | Difieren de DWY: {comp['difieren']}")
+    print("Participantes admitidos:", sorted(trivial["participante"].tolist()))

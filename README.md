@@ -15,7 +15,6 @@ InvOp20262C/
 ├── .gitignore
 ├── pyrightconfig.json        # Diagnóstico de tipos (excluye .ipynb)
 ├── analisis_corridas.ipynb   # Análisis y evidencias de las corridas del algoritmo
-├── pruebas.py                # Script de pruebas rápidas
 ├── data/                     # Datos de entrada (CSV de instancias, etc.)
 ├── imagenes/                 # Figuras generadas (PNG)
 ├── LaTeX/                    # Documentos LaTeX del informe y la presentación
@@ -26,7 +25,7 @@ InvOp20262C/
     ├── algoritmos.py         # 9 corridas + DWY (Pasos 1 a 4) + propuesta propia (bonos)
     ├── evaluacion.py         # Evaluación: DWY y propio vs trivial + comparación
     └── utilidades/           # Helpers (generación de muestras, etc.)
-        └── muestras.py       # Las 3 muestras fijas del TP (semilla 42)
+        └── muestras.py       # Las 4 muestras fijas del TP (semilla 42)
 ```
 
 ## Uso de las carpetas `data/` e `imagenes/`
@@ -102,30 +101,39 @@ Notas:
 
 ## Cómo evaluar el algoritmo sobre las muestras
 
-```bash
-# Desde la raíz, con el entorno activo:
-python -m modelo.evaluacion
-```
-
 ```python
-# O desde Python: DWY + benchmark trivial + 9 corridas por muestra
-from modelo.evaluacion import evaluar_tp, tabla_resumen, tabla_comparacion
+# Desde la raíz, con el entorno activo: DWY + benchmark trivial + 9 corridas por muestra
+from modelo.evaluacion import evaluar_algoritmo, tabla_resumen, tabla_comparacion
 
-resultados = evaluar_tp()            # una entrada por muestra del TP
+resultados = evaluar_algoritmo()     # una entrada por muestra del TP
 print(tabla_resumen(resultados))     # mérito y equidad: trivial vs algoritmo
-print(tabla_comparacion(resultados))  # diferencias y robustez de las 9 corridas
+print(tabla_comparacion(resultados))  # diferencias y diagnósticos del Paso 1
 ```
 
-- `evaluar_tp(algoritmo=...)` acepta cualquier algoritmo con el contrato del DWY
+- `evaluar_algoritmo(algoritmo=...)` acepta cualquier algoritmo con el contrato
+  del DWY
   (`(muestra) -> (admitidos, alternativas)`): la propuesta alternativa
   (`algoritmo_propio`, DWY con el puntaje del paso 2 bonificado por déficit) se
-  evalúa con la misma harness; `python -m modelo.evaluacion` imprime DWY, propio
-  y la comparación entre ambos.
+  evalúa con la misma harness.
+- Comparación de propuestas: dos llamadas a `evaluar_algoritmo` (DWY y propio) y
+  `tabla_comparacion_propuestas(dwy, propio)` para el solape, mérito y equidad
+  de las dos listas.
+- El resultado por muestra separa las dos selecciones: las 9 corridas del paso 1
+  (`tabla_corridas`, `paso1`) y el bloque `paso3` con las
+  corridas del modelo 2 sobre el pool (réplica del paso 3 del paper; el paso 4
+  no se reporta, nunca se disparó), donde `final_es_run1` verifica que la
+  lista final sale de la primera de ellas.
+- Chequeo rápido en consola de una muestra suelta:
+  `from modelo.evaluacion import probar_muestra; probar_muestra(muestra)`
+  imprime la composición del pool, los 3 modelos con sus rankings elegidos, el
+  DWY completo y el trivial con la comparación.
 - El Paso 5 del paper (lista de espera de 20) no forma parte del pipeline: por
   decisión del equipo, ambos algoritmos devuelven sólo admitidos y alternativas.
 - Variantes del propio: `algoritmo_propio(muestra, boost=..., tope=...)`
   (`tope`, default 2.0, fija la escala del techo del bono; `boost` ∈ [0, 1]
   modera: 0 = paper exacto, 1 = techo). Con la harness completa:
-  `evaluar_tp(algoritmo=partial(algoritmo_propio, boost=0.5))`.
+  `evaluar_algoritmo(algoritmo=partial(algoritmo_propio, boost=0.5))`.
 - `analisis_corridas.ipynb` registra las evidencias de las corridas (tablas,
-  chequeos de invariantes y figuras); requiere el paquete `ipykernel` del env.
+  chequeos de invariantes y figuras); para correrlo fuera del IDE:
+  `conda activate invop20262c && jupyter lab` (el kernel python3 del env ya está
+  registrado).
