@@ -1,1 +1,30 @@
 \section{Algoritmo de selección}
+
+\subsection{Aclaraciones implementación Algoritmo Duran y Wolf-Yadlin}
+La contrucción y prueba del algoritmo descripto en \cite{duran2011} es aproximada y no total. En la implementación del código se neglecta el mecánismo de lista de espera que esta presente en el material fuente y se saca por completo de la implementación actual dado que opinamos que no tiene uso en este caso. \\
+
+Por otro lado, el algoritmo no consigue cobertura del paso 4 con ninguna muestra, pequeña aclaración de que este trabajo no tiene como enfoque generar una cobertura completa del código o tener una suite de \textit{tests} para asegurar cierto grado de correctitud más que los chqueos básicos. Como se menciona en el paper , queda incluido el mecanismo de presentar un empate para consideración en la etapa del paso 4 (no verificada por falta de cobertura).\\
+
+Además, recordemos según lo mencionado en \ref{seccion_muestras}, por como quedaron definidas las muestras, el algoritmo jamas encuentra un modelo sin solución posible, ni siquiera aplicando los cortes de soluciones óptimas previamente encontradas en el paso 1.
+
+\subsection{Resultados de aplicación a muestras}
+
+Se corrió el algoritmo sobre las cuatro muestras de \ref{seccion_muestras} y se registró, para cada una, qué pasos se realizaron efectivamente. La verificación sale del notebook de análisis (\texttt{analisis\_corridas.ipynb}), que corre una copia exacta del flujo de pasos por muestra y devuelve la lista de tuplas \textit{(paso, se realizó)} para los pasos 1 a 4.
+
+\begin{table}[ht]
+\centering
+\caption{Cobertura de los pasos del algoritmo por muestra ($\checkmark$: se realizó)}
+\label{tab:cobertura}
+\begin{tabular}{lcccc}
+\hline
+Muestra & Paso 1 & Paso 2 & Paso 3 & Paso 4 \\
+\hline
+Homogénea & $\checkmark$ & $\checkmark$ & $\checkmark$ & --- \\
+Heterogénea & $\checkmark$ & $\checkmark$ & $\checkmark$ & --- \\
+Género rezagado & $\checkmark$ & $\checkmark$ & $\checkmark$ & --- \\
+Notas juntas & $\checkmark$ & $\checkmark$ & $\checkmark$ & --- \\
+\hline
+\end{tabular}
+\end{table}
+
+En ninguna muestra la primera selección completa la lista sola (los tres óptimos del primer \textit{run} de cada modelo no coinciden), con lo que los pasos 2 y 3 se cubren siempre. El paso 4 no se dispara en ninguna muestra: ninguna corrida de la segunda selección empata el valor objetivo de la primera, así que la lista final queda completa sin pasar por el desempate. Es la falta de cobertura mencionada en las aclaraciones de arriba, ahora respaldada con la evidencia registrada por muestra.
