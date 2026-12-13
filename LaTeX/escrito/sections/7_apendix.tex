@@ -1,1 +1,33 @@
 \section{Apéndice}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Sensibilidad de la propuesta a \texttt{boost} y \texttt{tope}. Reemplazos respecto del algoritmo original.}
+\label{tab:sensibilidad}
+\begin{tabular}{lccccc}
+\hline
+Muestra & \texttt{boost} & \texttt{tope} & Reemplazos & Media & Composición \\
+\hline
+Homogénea & 0 & 2 & 0 & 87.10 & 19/30/40 \\
+ & 0.25 -- 1 & 2 & 1 & 86.99 & 19/31/40 \\
+ & 1 & 50 & 1 & 86.99 & 19/31/40 \\
+\hline
+Heterogénea & 0 & 2 & 0 & 74.33 & 20/30/40 \\
+ & 0.25 & 2 & 0 & 74.33 & 20/30/40 \\
+ & 0.5 & 2 & 1 & 73.22 & 21/31/41 \\
+ & 0.75 & 2 & 2 & 72.84 & 21/32/41 \\
+ & 1 & 2 & 3 & 72.43 & 21/33/41 \\
+ & 1 & 50 & 3 & 72.43 & 21/33/41 \\
+\hline
+Género rezagado & 0 & 2 & 0 & 86.32 & 15/35/40 \\
+ & 0.25 -- 0.75 & 2 & 1 & 86.17 & 15/34/41 \\
+ & 1 & 2 & 2 & 85.74 & 16/34/41 \\
+ & 1 & 50 & 2 & 85.74 & 16/34/41 \\
+\hline
+Notas juntas & 0 & 2 & 0 & 81.80 & 19/30/40 \\
+ & 0.25 -- 1 & 2 & 1 & 81.78 & 19/31/40 \\
+ & 1 & 50 & 1 & 81.78 & 19/31/40 \\
+\hline
+\end{tabular}
+\end{table}

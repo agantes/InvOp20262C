@@ -1,1 +1,99 @@
 \section{Resultados y comparación}
+\label{seccion_resultados}
+
+En esta sección se compara la selección del algoritmo original con la de la propuesta de la sección anterior, sobre las cuatro muestras. Como se vio en la sección de algoritmo de selección, el algoritmo original devuelve la selección de máximo puntaje total que respeta los cupos (coincide con la primera corrida del modelo 1 en todas las muestras). Por lo tanto, en términos de mérito ninguna otra selección factible puede superarlo, y la propuesta solo puede ganar en inclusión. Lo que interesa entonces es cuánta inclusión agrega y a qué costo. Primero se comparan las dos listas de forma directa, después se analiza la sensibilidad de la propuesta a sus parámetros y por último se mide el costo de la inclusión con una frontera mérito-inclusión. En todas las tablas la composición se informa como mujeres/interior/no clase alta, con mínimos de 15/30/40.
+
+\subsection{Propuesta frente al algoritmo original}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Propuesta (\texttt{boost} $=1$, \texttt{tope} $=2$) frente al algoritmo original. Reemplazos: admitidos que cambian entre las dos listas. Jaccard: $|A\cap B|/|A\cup B|$ entre los dos conjuntos de admitidos (1 = listas idénticas).}
+\label{tab:dwy_propuesta}
+\begin{tabular}{lcccccc}
+\hline
+Muestra & Reemplazos & Jaccard & Media original & Media propuesta & Comp. original & Comp. propuesta \\
+\hline
+Homogénea & 1 & 0.961 & 87.10 & 86.99 & 19/30/40 & 19/31/40 \\
+Heterogénea & 3 & 0.887 & 74.33 & 72.43 & 20/30/40 & 21/33/41 \\
+Género rezagado & 2 & 0.923 & 86.32 & 85.74 & 15/35/40 & 16/34/41 \\
+Notas juntas & 1 & 0.961 & 81.80 & 81.78 & 19/30/40 & 19/31/40 \\
+\hline
+\end{tabular}
+\end{table}
+
+La propuesta cumple los cupos en todas las muestras y, como se buscaba, admite algunas minorías por encima del mínimo a cambio de una media un poco menor. El cambio respecto del algoritmo original es chico: entre 1 y 3 reemplazos, con listas que comparten entre el 89\% y el 96\% de los admitidos (Tabla \ref{tab:dwy_propuesta}). En la \textbf{homogénea} y en \textbf{notas juntas} entra una persona más del interior y la media casi no se mueve (baja 0.11 y 0.02 puntos). El caso con más cambios es la \textbf{heterogénea}, donde entran una mujer, tres personas del interior y una de no clase alta más que con el algoritmo original, y la media baja 1.90 puntos.
+
+En \textbf{género rezagado} la propuesta suma una mujer pero pierde una persona del interior. Esto se explica por cómo se calcula el bono: depende de lo que le falta a cada cupo después del paso 1, y en esta muestra el cupo del interior ya estaba cubierto (35 contra un mínimo de 30). Por eso las personas del interior no reciben bono y una de ellas queda afuera para hacer lugar a una mujer. La Figura \ref{fig:composicion} muestra la composición de las selecciones frente a los mínimos: el algoritmo original queda pegado a los mínimos y la propuesta apenas por encima.
+
+\begin{figure}[H]
+\begin{center}
+\includegraphics[scale=0.39]{eval_propio_composicion.png}
+\caption{Composición de los admitidos por muestra: selección trivial (los 50 mejores puntajes, sin cupos), algoritmo original y propuesta. Las líneas rojas marcan los mínimos de cada cupo.}
+\label{fig:composicion}
+\end{center}
+\end{figure}
+
+\subsection{Sensibilidad de la propuesta}
+
+Para ver cuánto se puede empujar la propuesta se variaron sus dos parámetros: \texttt{boost} entre 0 y 1 con \texttt{tope} $=2$, y un \texttt{tope} de 50 como control (Tabla \ref{tab:sensibilidad} del apéndice). Con \texttt{boost} $=0$ la propuesta coincide exactamente con el algoritmo original en las cuatro muestras, lo que además sirve como chequeo de la implementación. A medida que crece el \texttt{boost} los cambios aumentan de a uno: en la \textbf{heterogénea}, para \texttt{boost} $= 0, 0.25, 0.5, 0.75$ y $1$ hay 0, 0, 1, 2 y 3 reemplazos, y la media pasa de 74.33 a 72.43. En cambio, llevar el \texttt{tope} de 2 a 50 no cambia ninguna selección: el efecto se satura.
+
+La saturación es una consecuencia de la estructura del algoritmo y no de los valores elegidos. El bono actúa en el paso 2, cuando la intersección del paso 1 ya fijó entre 42 y 48 de los 50 lugares, así que solo se pueden reordenar los 2 a 8 lugares restantes, y el paso 3 vuelve a elegirlos atado a los cupos que faltan. Además, los postulantes que aparecen en las corridas de los tres modelos acumulan un peso $w$ mucho mayor que el resto, y como el nuevo puntaje es $w\cdot(p + \text{bono})$, el bono no alcanza para compensar esa diferencia de peso.
+
+\subsection{Costo de la inclusión: frontera mérito-inclusión}
+
+Los resultados anteriores muestran que la propuesta cambia mérito por inclusión, pero no dicen si lo hace a un buen precio. Para medirlo definimos la inclusión de una selección como la suma, sobre los admitidos, de la cantidad de minorías que integra cada uno (mujer, interior y no clase alta, de 0 a 3 por persona). Para cada piso de inclusión $E$ resolvemos el modelo 1 del paper (máximo puntaje con los cupos) agregando la restricción
+\[
+\sum_{i} c_i x_i \geq E,
+\]
+donde $c_i$ es la cantidad de minorías del postulante $i$. Barriendo $E$ desde el valor del óptimo sin piso hasta que el modelo deja de ser factible se obtiene la frontera mérito-inclusión: la mejor media posible para cada nivel de inclusión. Una selección que queda por debajo de la frontera está dominada, porque existe otra con la misma inclusión y mayor media.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Extremos de la frontera mérito-inclusión por muestra.}
+\label{tab:frontera}
+\begin{tabular}{lccccc}
+\hline
+Muestra & Inclusión mín. & Inclusión máx. & Media con incl. mín. & Media con incl. máx. & Media perdida \\
+\hline
+Homogénea & 89 & 113 & 87.10 & 76.75 & 10.35 \\
+Heterogénea & 90 & 123 & 74.33 & 59.80 & 14.53 \\
+Género rezagado & 90 & 103 & 86.32 & 82.32 & 4.00 \\
+Notas juntas & 89 & 113 & 81.80 & 80.35 & 1.45 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Posición de la propuesta respecto de la frontera. Mérito perdido de más: mejor media posible con su inclusión menos su media. Inclusión adicional posible: mayor inclusión alcanzable con su media menos su inclusión.}
+\label{tab:dominancia}
+\begin{tabular}{lcccc}
+\hline
+Muestra & Inclusión & Media & Mérito perdido de más & Inclusión adicional posible \\
+\hline
+Homogénea & 90 & 86.99 & 0.02 & 0 \\
+Heterogénea & 95 & 72.43 & 1.26 & 4 \\
+Género rezagado & 91 & 85.74 & 0.55 & 4 \\
+Notas juntas & 90 & 81.78 & 0.01 & 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\begin{center}
+\includegraphics[scale=0.39]{eval_frontera.png}
+\caption{Frontera mérito-inclusión por muestra, con el algoritmo original y la propuesta.}
+\label{fig:frontera}
+\end{center}
+\end{figure}
+
+El algoritmo original cae en el extremo izquierdo de la frontera en las cuatro muestras (Figura \ref{fig:frontera}), lo que es consistente con que sea la selección de máximo mérito. La pendiente de la frontera cambia mucho según la muestra (Tabla \ref{tab:frontera}): en \textbf{notas juntas} pasar de la inclusión mínima a la máxima cuesta 1.45 puntos de media, mientras que en la \textbf{heterogénea} cuesta 14.53. Es decir, la inclusión es casi gratis cuando las notas están juntas y es cara cuando las minorías concentran las notas bajas.
+
+La propuesta queda por debajo de la frontera en las cuatro muestras, aunque en la \textbf{homogénea} y en \textbf{notas juntas} la diferencia es despreciable (Tabla \ref{tab:dominancia}). En la \textbf{heterogénea} pierde 1.26 puntos de media más de lo necesario para su nivel de inclusión o, visto al revés, con su misma media se podía llegar a una inclusión de 99 en lugar de 95. En \textbf{género rezagado} la diferencia es de 0.55 puntos, o 4 unidades de inclusión. El bono modifica el intercambio entre mérito e inclusión de forma indirecta, a través de los pasos 2 a 4, y por eso no elige los reemplazos más eficientes.
+
+Hay que tener en cuenta que esta dominancia vale para la inclusión total. La medida suma los tres grupos por igual, así que un punto de la frontera puede tener otro reparto entre grupos. Por ejemplo, en la \textbf{heterogénea} el punto de la frontera con inclusión 99 tiene media 72.60 y composición 28/31/40, frente a 21/33/41 de la propuesta: más mujeres, pero menos personas del interior y de no clase alta.
