@@ -3,6 +3,8 @@ from collections.abc import Callable
 from math import ceil
 from typing import Any
 
+import pyscipopt as sc
+
 from modelo.algoritmos import PESOS_CORRIDA, algoritmo_dwy, correr_modelos
 from modelo.modelos import modelo, N, m, r, q
 from modelo.utilidades.muestras import (
@@ -334,6 +336,69 @@ def tabla_comparacion_propuestas(
                 "alternativas_p4_propio": len(res_p["alternativas"]),
             }
         )
+    return pd.DataFrame(filas)
+
+
+def equidad_seleccion(seleccion: pd.DataFrame) -> int:
+    """Equidad de una selección: cada admitido suma cuántas minorías integra."""
+    return int(
+        (seleccion["es_hombre"].to_numpy() == 0).sum()
+        + (seleccion["es_capital"].to_numpy() == 0).sum()
+        + (seleccion["es_quintil_superior"].to_numpy() == 0).sum()
+    )
+
+
+def modelo_equidad(muestra: pd.DataFrame, equidad_min: int = 0) -> modelo:
+    """Modelo 1 con un piso de equidad (Σ categorías de los admitidos)"""
+    mod = modelo(1, muestra)
+    mod.m.hideOutput()
+    categorias = mod.muestra["suma_categorias"].to_numpy()
+    # Equidad: cada admitido suma cuántas minorías integra (0 a 3)
+    mod.m.addCons(
+        sc.quicksum(int(categorias[i]) * x for i, x in enumerate(mod.vars))
+        >= equidad_min,
+        name="Piso Equidad",
+    )
+    return mod
+
+
+def resolver_equidad(mod: modelo) -> tuple[set[int], float, int]:
+    """Optimiza y devuelve puestos elegidos, puntaje total y equidad"""
+    mod.m.optimize()
+    if mod.m.getNSols() == 0:
+        raise ValueError("Modelo de equidad sin solución para la muestra.")
+    # Tolerancia >0.5, SCIP devuelve binarias como 0.9999999999999997
+    S = {i + 1 for i, v in enumerate(mod.vars) if mod.m.getVal(v) > 0.5}
+    puntajes = mod.muestra["puntaje"].to_numpy(dtype=float)
+    categorias = mod.muestra["suma_categorias"].to_numpy()
+    total = float(sum(puntajes[i - 1] for i in S))
+    equidad = int(sum(categorias[i - 1] for i in S))
+    return S, total, equidad
+
+
+def frontera_equidad(muestra: pd.DataFrame) -> pd.DataFrame:
+    """Frontera mérito-equidad: máximo puntaje para cada piso de equidad factible."""
+    filas: list[dict[str, Any]] = []
+    equidad_min = 0
+    while True:
+        mod = modelo_equidad(muestra, equidad_min=equidad_min)
+        try:
+            S, total, equidad = resolver_equidad(mod)
+        except ValueError:
+            # Piso de equidad infactible: se terminó la frontera
+            break
+        elegidos = mod.muestra.iloc[[i - 1 for i in S]]
+        filas.append(
+            {
+                "equidad": equidad,
+                "media_puntaje": round(total / N, 2),
+                "mujeres": int((elegidos["es_hombre"] == 0).sum()),
+                "interior": int((elegidos["es_capital"] == 0).sum()),
+                "no_clase_alta": int((elegidos["es_quintil_superior"] == 0).sum()),
+            }
+        )
+        # El siguiente punto exige al menos una unidad más de equidad
+        equidad_min = equidad + 1
     return pd.DataFrame(filas)
 
 
