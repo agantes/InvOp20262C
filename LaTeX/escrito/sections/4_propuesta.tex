@@ -1,1 +1,44 @@
 \section{Propuesta alternativa}
+\label{seccion_propuesta}
+
+La propuesta no reemplaza ningún componente del algoritmo original, se conservan los tres modelos, las nueve corridas del paso 1 y la intersección que admite directamente. Lo único que cambia es el puntaje con el que se ordenan los postulantes que quedaron fuera de esa intersección antes de la segunda selección. La motivación es que, en el algoritmo del \textit{paper}, la equidad opera solo como restricción, hay que cumplir los cupos  y el orden de la cola queda decidido por el puntaje ponderado por apariciones en las corridas, sin distinguir de qué grupo viene cada postulante. La idea es sumarle a ese puntaje un bono proporcional a lo que a cada grupo le falta para su cupo, de modo que pertenecer a un grupo con déficit mejore el puesto del postulante, y dejar que el paso 3 del paper decida el resto con sus propias reglas. En lugar de subir los cupos (que cambiaría el problema que plantea el paper), se modifica solo el orden con el que se rellena la cola. En términos más coloquiales, está modificación tiene como intención principal jerarquizar la pertenencia a cada grupo desaventajado, intenta darle más valor al perfil que cumple con las poblaciones mencionadas sobre el puntaje acádemico.\\
+
+Se modifica de manera mínima la firma de la función incluyendo una variable \texttt{boost} que indica la intensidad de esta modificación en el puntaje; la misma va de 0 a 1, con 0 se recupera completament el comportameinto original. Por otro lado, tenemos el argumento \texttt{tope} que indica cuanto vamos a ceder en términos de esta aplicación sobre la suma de notas original (se aclara su uso más adelante). Losalores por \textit{default} son \texttt{boost=1} y \texttt{tope=2}.\\
+
+\subsection{Módificación del puntaje}
+
+Sea $S$ el conjunto de admitidos por el paso 1 y $S_G$ los conjuntos de admitidos directamente por la intersección del paso 1 según la población ($G$) que representan y $\ell_M = 15$, $\ell_R = 30$ y $\ell_Q = 40$ los cupos mínimos enteros de mujeres ($M$), del interior ($R$) y de clase no alta ($Q$). El déficit de cada grupo es lo que el paso 1 todavía le debe al cupo:
+
+\[
+D_G = \max \bigl( 0, \; \ell_G - S_G \bigr), \qquad G \in \{M, R, Q\}
+\]
+
+Cada postulante fuera no soleccionado en el paso 1 recibe un bono aditivo según las demografías a las que pertenece:
+
+\[
+b_i = \alpha \, \mathbf{1}_{i \in M} + \beta \, \mathbf{1}_{i \in R} + \gamma \, \mathbf{1}_{i \in Q}
+\]
+
+Los tres bonos se calibran juntos, sin variables de selección ni magnitudes elegidas a mano, (es deterministico en base a lo que sucede en el paso 1) son proporcionales a los déficits y comparten un único factor de escala $k$:
+
+\[
+(\alpha, \beta, \gamma) = k\cdot \, (D_M, D_R, D_Q)
+\]
+
+ Las prioridades relativas las fijan los déficits y $k$ solo fija la magnitud común. Para no elegir esa magnitud arbitrariamente ni en base a un sesgo particular, la calibración agota un ``tope'' (de ahí el parámetro). Sea $P$ el \textit{pool}, es decir, los postulantes que no entraron por la intersección del paso 1. La cantidad total del bono sobre $P$ equivale a \texttt{tope} veces la suma de los puntajes de $P$,:\\
+
+\[
+\sum_{i \in P} b_i = \texttt{tope} \cdot \sum_{i \in P} p_i.
+\]
+
+Dos propiedades quedan fijadas por construcción: un grupo con el cupo ya cubierto tiene $D_G = 0$ y su bono es cero (no se bonifica lo que ya llegó por mérito), y pertenecer a varios grupos con déficit acumula bonos, porque la suma es aditiva.\\
+
+\subsection{Rol en el algoritmo}
+
+El paso 2 del algoritmo original multiplica el puntaje de cada postulante del \textit{pool} $P$ por un peso de robustez ($w_i$) suma los coeficientes 1, 0.6, 0.3 de las corridas del paso 1 en las que el postulante apareció (el coeficiente corresponde a si su solución fue la primera, segunda o tercera de cada modelo). La propuesta inyecta el bono en ese puntaje, antes de la ponderación:
+
+\[
+p'_i = w_i \bigl( p_i + \texttt{boost} \cdot b_i \bigr).
+\]
+
+Que el bono entre a la base y $w_i$ multiplique todo es una decisión de diseño, el orden queda dominado por la robustez que pide el paper y el bono gana influencia dentro de cada estrato de apariciones. Luego de aplicar está modificación mínima al algoritmo original, la versión modificada resume el paso 3 con este puntaje alternativo propuesto.
