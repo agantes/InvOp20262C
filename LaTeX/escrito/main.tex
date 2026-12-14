@@ -16,6 +16,28 @@
 \usepackage{subfig}
 \usepackage{float}
 \usepackage[txt]{caratula}
+\usepackage{listings}
+
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\color{NavyBlue}\bfseries,
+    commentstyle=\color{Gray}\itshape,
+    stringstyle=\color{BrickRed},
+    numbers=left,
+    numberstyle=\tiny\color{Gray},
+    frame=single,
+    xleftmargin=1.8em,
+    framexleftmargin=0.3em,
+    columns=fullflexible,
+    keepspaces=true,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+             {ñ}{{\~n}}1 {·}{{$\cdot$}}1 {Σ}{{$\Sigma$}}1
+}
 
 \graphicspath{{imagenes/}}
 
@@ -70,6 +92,7 @@
 \input{sections/5_resultados}
 \input{sections/6_conclusion}
 \input{sections/7_apendix}
+\input{sections/8_uso_ia}
 \include{sections/Bibliography}
 
 \end{document}
