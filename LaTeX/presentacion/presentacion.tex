@@ -1,96 +1,222 @@
-\documentclass[11pt, a4paper, onecolumn, oneside]{article}
+\documentclass[11pt, aspectratio=169]{beamer}
+
 \usepackage[utf8]{inputenc}
-%Ajusta un corrector siome de texto para que minimamente no vivamos googleando palabras.
-\usepackage{vmargin}
-%Se encarga de los margenes y distribucion espacial.
-\usepackage{fancyhdr}
-%Distribución de página, footers y headers.
-\usepackage[dvipsnames]{xcolor}
-%Colores varios, chequear en el marcador de favs para ver variedad. Encerras en corchetes lo que va con color y ahi inicializas el comando {\color{color que quieras}}{texto}.
-\usepackage{multicol}
-%Multicolumnas que funcan con el enviroment {multicols} le sigue {cantidad de columnas} y se usa \columnbreak para cambiar de columna. Bastante más flexible que el formato de minipage.
+\usepackage[spanish, es-tabla]{babel}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{mathtools}
-\usepackage{stmaryrd}
-%Simbolos matemáticos.
+\usepackage{booktabs}
 \usepackage{graphicx}
-%Imágenes.
-\usepackage{hyperref}
-%Crea hiperviculos para el indice y direcciona automaticamente.
-\usepackage{tcolorbox}
-%Te deja usar unas cajitas simpaticas.
+\graphicspath{{imagenes/}}
 
-\setmargins{1.8cm}{1cm}{17.3cm}{25cm}{5pt}{1cm}{0pt}{1cm}
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
 
-\pagestyle{fancy}
-\setlength{\headheight}{16pt}
-
-\renewcommand{\footrulewidth}{1pt}
-\renewcommand{\headrulewidth}{1pt}
-
-\lhead{FCEyN - UBA}
-\chead{Primer Entregable}
-\rhead{Análisis Avanzado 1C 2025}
-
-\lfoot{}
-\cfoot{\thepage}
-\rfoot{}
-
-\newcommand{\result}[1]{\Longrightarrow\boxed{\color{blue}{#1}}}
-
-\newcommand{\ec}[1]{\textbf{(\ref{#1})}}
-
-\newcommand{\fig}[3]
-{
-	\begin{figure}[ht]
-		\begin{center}
-			\includegraphics[scale=#2]{#1}
-			\caption{#3}
-		\end{center}
-	\end{figure}
-}
+\title[TP Aplicaciones · InvOp 2C 2026]{Trabajo Práctico de Aplicaciones}
+\subtitle{Investigación Operativa · Consigna 2: Master}
+\author[Gantes · Miguel Viola]{Gantes, Augusto (214/22) \and Miguel Viola, Ivan (711/23)}
+\institute[FCEyN - UBA]{Facultad de Ciencias Exactas y Naturales · UBA}
+\date[2C 2026]{Segundo cuatrimestre de 2026}
 
 \begin{document}
+
+\begin{frame}
+	\titlepage
+\end{frame}
+
+\section{Problema}
+
+\begin{frame}{El problema}
+	\begin{itemize}
+		\item Nuestra consigna: 100 postulantes, elegir 50 con cupos mínimos
+		de 30\% mujeres, 60\% del interior y 80\% de clase no alta.
+		\item La equidad en el \textit{paper} es una restricción basada en cumplir representación de demografías por portcentaje de composición de los seleccionados.
+	\end{itemize}
+	\vspace{0.4cm}
+	En esta presentación cubriremos: las cuatro muestras utilizadas; el algoritmo del paper con
+	sus resultados; nuestra propuesta de valor y la comparativa con el algoritmo descripto en el \textit{paper}.
+\end{frame}
+
+\section{Muestras}
+
+\begin{frame}{Las cuatro muestras}
+	\begin{itemize}
+		\item 100 postulantes por muestra, semilla 42 $\Rightarrow$
+		reproducibles y todas superan los cupos con margen (17 M; 32 R; 42 Q)
+		\item Notas $\sim \mathcal{N}(75, 23^2)$ recortadas al rango
+		$[1, 100]$; las tres primeras comparten el vector de notas
+		\item \textbf{Homogénea} y \textbf{notas juntas} (esta última con
+		notas $\sim \mathcal{N}(80, 3^2)$): características independientes
+		del puntaje (60\% hombre; 45\% capital; 25\% quintil superior)
+		\item \textbf{Heterogénea} y \textbf{género rezagado}: la
+		probabilidad de pertenecer al grupo favorecido se sesga con el
+		percentil de nota, $p = (1 - f)\, p_{base} + f \cdot r$ con $f = 1$
+		\begin{itemize}
+			\item Heterogénea: mujeres, interior y clase no alta empujadas
+			a las notas bajas
+			\item Género rezagado: sólo las mujeres van abajo; interior y
+			clase no alta quedan favorecidas arriba
+		\end{itemize}
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Comparación de las muestras}
 	
-	\begin{titlepage}
-		\vspace*{5cm}
-		\begin{center}
-			\textbf{{\Huge Primer Entregable}}\\
-			\vspace{0.3cm}
-			{\color{blue}{\large Análisis Avanzado\\Grupo Lorem Impsum}}\\
-			\vspace{0.3cm}
-			Gantes, Augusto\\
-			Belmes, Martin\\
-			D'Andrea, Matias\\
-			\vspace{0.3cm}
-		\end{center}
-		\vspace{5cm}    
-	\end{titlepage}
+	\centering{\footnotesize Composición de demografías de las muestras}
+	\begin{center}
+		\footnotesize
+		\begin{tabular}{lcccc}
+			\toprule
+			Muestra & Mujeres & Interior & No clase alta & Media \\
+			\midrule
+			Homogénea & 37 & 53 & 76 & 71.77 \\
+			Heterogénea & 46 & 50 & 53 & 71.77 \\
+			Género rezagado & 46 & 47 & 54 & 71.77 \\
+			Notas juntas & 37 & 53 & 76 & 79.69 \\
+			\bottomrule
+		\end{tabular}
+
+	\vspace{0.15cm}
+
+		\centering{\footnotesize Diferencias en notas de las muestras\\}
+		\vspace{0.15cm}
+		\begin{tabular}{lccc}
+			\toprule
+			Muestra & Hombre & Capital & Quintil superior \\
+			\midrule
+			Homogénea & $-3.59$ & $-0.55$ & $0.85$ \\
+			Heterogénea & $23.63$ & $21.03$ & $20.83$ \\
+			Género rezagado & $23.63$ & $-22.54$ & $-21.03$ \\
+			Notas juntas & $-0.40$ & $-0.02$ & $0.05$ \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+\end{frame}
+
+\section{Algoritmo del paper}
+
+\begin{frame}{El benchmark: top-50 por puntaje}
+	\begin{center}
+		\footnotesize
+		\setlength{\tabcolsep}{4pt}
+		\begin{tabular}{lccccccc}
+			\toprule
+			& & \multicolumn{3}{c}{Seleccionados} & \multicolumn{3}{c}{Faltan} \\
+			\cmidrule(lr){3-5} \cmidrule(lr){6-8}
+			Muestra & Media & M & R & Q & M & R & Q \\
+			\midrule
+			Homogénea & 87.44 & 19 & 27 & 38 & 0 & 3 & 2 \\
+			Heterogénea & 87.44 & 9 & 13 & 16 & 6 & 17 & 24 \\
+			Género rezagado & 87.44 & 9 & 36 & 39 & 6 & 0 & 1 \\
+			Notas juntas & 81.84 & 19 & 27 & 38 & 0 & 3 & 2 \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{0.15cm}
+	\begin{itemize}
+		\item En ninguna muestra el top-50 cumple los cupos
+		\item Con características independientes queda corto por poco, mientras que en
+		la heterogénea faltan 24 de clase no alta, consecuencia directa
+		del sesgo
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{La selección del algoritmo del paper}
 	
-	\newpage
+	\centering{Resultados de aplicar el algoritmo}
+	\begin{center}
+		\footnotesize
+		\setlength{\tabcolsep}{4pt}
+		\renewcommand{\arraystretch}{0.9}
+		\begin{tabular}{lcccccc}
+			\toprule
+			& \multicolumn{4}{c}{Selección} & \multicolumn{2}{c}{Puestos} \\
+			\cmidrule(lr){2-5} \cmidrule(lr){6-7}
+			Muestra & Media & M & I & Q & Suma & Último \\
+			\midrule
+			Homogénea & 87.10 & 19 & 30 & 40 & 1300 & 55 \\
+			Heterogénea & 74.33 & 20 & 30 & 40 & 2396 & 89 \\
+			Género rezagado & 86.32 & 15 & 35 & 40 & 1380 & 75 \\
+			Notas juntas & 81.80 & 19 & 30 & 40 & 1300 & 55 \\
+			\bottomrule
+		\end{tabular}
+
+		\vspace{0.15cm}
 	
-	Queremos ver si la sucesión $(a_n)_{n\in\mathbb{N}}$ es convergente, y, de serlo, calcular su límite correspondiente. La sucesión está definida recursivamente como:
+		\begin{tabular}{lccc}
+			\toprule
+			Muestra & Paso 1 & Desplazados & Costo de mérito \\
+			\midrule
+			Homogénea & 48 & 3 & 0.34 \\
+			Heterogénea & 42 & 24 & 13.11 \\
+			Género rezagado & 46 & 6 & 1.12 \\
+			Notas juntas & 48 & 3 & 0.04 \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{0.1cm}
+	\begin{itemize}
+		\item El algoritmo cumple los cupos en todas las muestras; el
+		costo de mérito sólo se dispara en la heterogénea
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Composición de equidad frente a los mínimos}
+	\begin{columns}
+		\begin{column}{0.5\textwidth}
+			\includegraphics[width=\linewidth]{eval_dwy_composicion_2x2.png}
+		\end{column}
+		\begin{column}{0.46\textwidth}
+			\begin{itemize}
+				\item  {\footnotesize Composición contra los mínimos necesarios según selección trivial y algoritmo del \textit{paper}.}
+				\vspace{0.5cm}
+				\item  {\footnotesize Las restricciones activas pegan en el mínimo,
+					interior y clase no alta exactos en tres muestras.}
+			\end{itemize}
+			
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\section{Propuesta}
+
+\begin{frame}{Caveats de la implementación}
+	\begin{itemize}
+		\item La implementación no incluye el paso 5, en nignuna de los dos casos
+		\vspace{0.25cm}
+		\item Está definido el paso 4 pero ninguna muestra dispara la cobertura
+		\vspace{0.25cm}
+		\item Ninguna muestra vuelve infactible el modelo, ni siquiera
+		aplicando los cortes de las corridas óptimas previas (propiedad de las muestras)
+		\vspace{0.25cm}
+		\item El paso 1 fija entre 42 y 48 de los 50, no hay mucho impacto en pasos 2 y 3
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{La modificación del puntaje}
 	
-	$$a_1= 1\qquad a_{n+1} = \dfrac{6}{a_n + 6}$$
+	La versión modificada le suma al puntaje de los postulantes que
+	quedaron fuera un bono proporcional al déficit de cada grupo, antes de
+	la segunda selección.
 	
-	Vemos los resultados de los primeros 6 elementos de la sucesión:
+	\vspace{0.25cm}
 	
-	$$a_2=\dfrac{6}{7}\backsimeq 0,8571 \quad a_3=\dfrac{7}{8} = 0,875 \quad a_4=\dfrac{48}{55}\backsimeq 0,8727 \quad  a_5=\dfrac{55}{63}\backsimeq 0,8730 \quad  a_6=\dfrac{378}{433}\backsimeq 0,8729$$
-	
-	$$a_7=\dfrac{6}{7}\backsimeq 0,8571 \quad a_3=\dfrac{7}{8} = 0,875 \quad a_4=\dfrac{48}{55}\backsimeq 0,8727 \quad  a_5=\dfrac{55}{63}\backsimeq 0,8730 \quad  a_6=\dfrac{378}{433}\backsimeq 0,8729$$
-	
-	No queda muy claro si la sucesión es decreciente o creciente viendo los términos pero queda bastante claro que hay una tendencia de límite. Por ende, pasamos a ver los posibles candidatos de límite. 
-	
-	$$L = \lim_{n\rightarrow\infty}\dfrac{6}{a_n+6} = \dfrac{6}{L+6} \Longleftrightarrow L^{2}+6\cdot L - 6 = 0$$
-	
-	$$\Leftrightarrow L=-3+\sqrt{15} \quad \vee\quad L=-3-\sqrt{15}$$
-	
-	Es bastante claro que el único candidato posible es $L= -3+\sqrt{15}$ dado que es fácil ver que toda la sucesión es mayor que $0$ para todo $n\in\mathbb{N}$. Esto queda claro al ver que todos los $a_n$ son una división entre un natural y el mismo natural más un racional postivo, no hay forma de que siquiera sea 0 la sucesión. Siendo más formales, el numerador siempre es positivo y hay que ver que el denominador es siempre positivo. Partimos de que $a_n +6>0\Leftrightarrow a_n>-6$, y como la sucesión empieza en 1, queda que el denominador siempre será positivo. Por ende, solo nos quedamos con el candidato positivo de límite. 
-	
-	\vspace*{0.5cm}
-	
-	Vemos que hay un único candidato a límite pero la función no parece ser creciente o decreciente la sucesión, entonces no va a servir el camino de declarar que es monotona y acotada para probar que converge en el único candidato a límite. Por otro lado, no parece ser una sucesión fácil de acotar para lograr la convergencia por Teorema del Sandwich. Lo único que nos queda es avanzar a probar por definición la convergencia de la función. 
-	
-	
+	\begin{itemize}
+		\item Déficit de cada grupo tras el paso 1:
+		$D_G = \max ( 0, \, \ell_G - S_G )$, \quad $G \in \{M, R, Q\}$
+		\vspace{0.25cm}
+		\item Bono aditivo por postulante:
+		$b_i = \alpha\, \mathbf{1}_{i \in M} + \beta\, \mathbf{1}_{i \in R} + \gamma\, \mathbf{1}_{i \in Q}$
+		\vspace{0.25cm}
+		\item Prioridades fijadas por los déficits, sin números a mano:
+		$( \alpha, \beta, \gamma ) = k \, ( D_M, D_R, D_Q )$
+		\vspace{0.25cm}
+		\item La escala común $k$ agota el tope sobre el pool $P$:
+		$\textstyle\sum_{i \in P} b_i = \texttt{tope} \cdot \sum_{i \in P} p_i$
+		\vspace{0.25cm}
+		\item El bono entra antes de la ponderación por apariciones:
+		$p'_i = w_i \, ( p_i + \texttt{boost} \cdot b_i )$
+	\end{itemize}
+\end{frame}
+
 \end{document}
