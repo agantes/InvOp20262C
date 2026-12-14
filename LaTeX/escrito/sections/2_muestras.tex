@@ -1,0 +1,50 @@
+\section{Muestras}
+\label{seccion_muestras}
+
+\subsection{Definición y caracterización}
+
+Se definieron cuatro muestras a la fecha de entrega del trabajo: \textbf{homogénea}; \textbf{heterogénea}; \textbf{género rezagado}; \textbf{notas juntas}. La intención de cada una es generar una característica particular para diferenciarse del resto y aportar valor al análisis del impacto de los algoritmos sobre las mismas. En principio, todas comparten la característica de superar los cupos mínimos por encima de las cuotas pedidas por el algoritmo, es decir, siempre hay más de 17 mujeres, 32 del interior y 42 de clase no alta (garantizando incluso que se cumpla dados los cortes de las soluciones óptimas). Además, todas las muestras están configuradas bajo la misma seed (en específico, 42) para garantizar reproducción de las mismas.\\
+
+Todas están diseñadas para simular notas del 1 al 100 para el conjunto de postulantes por muestra. La idea principal para generarlas es una distribución de notas que cumple con $X \sim \mathcal{N}(75, 23^2)$, luego, se rebajan al rango de 1 a 100. Esto último vale para las muestras de \textbf{homogénea}, \textbf{heterogénea} y \textbf{género rezagado}, la muestra de \textbf{notas juntas} simplemente evalúa  bajo  una distribución homogénea de características pero cumpliendo que la distribución de notas sea $X \sim \mathcal{N}(80, 3^2)$.\\
+
+Para distribuir las características, que es de donde heredan los nombres las muestras principales, se usaron dos métodos. En primer lugar, se utilizó una distribución independiente en base a una probabilidad establecida para poder construir \textbf{homogénea} y  \textbf{notas juntas}, se establecieron los valores de probabilidad como 60\% de ser hombre, 45\% de ser de capital y 25\% de ser del quintil superior de ingresos. Estos valores seleccionados fueron absolutamente aleatorios y surgieron de los integrantes en una idea completamente desinformada de cómo es la población de un método de selección como el analizado.  En segundo lugar, para armar las que tienen un sesgo según las demografías, se armó un proceso por el cual se ordena a la población por nota y su probabilidad de pertenecer a las minorías queda determinada por un sesgo basado en la nota; esto fue usado para forzar las relaciones de heterogénea y género rezagado que justamente son distribuciones donde el sesgo indica notas más bajas para aquellos que pertenecen a las demografías de mujeres, del interior y/o de quintiles inferiores mientras que la otra presenta el sesgo solo para mujeres e incluso sesga positivamente a las otras dos demografías.\\
+
+La probabilidad de pertenecer al grupo favorecido de cada característica (hombre, capital, quintil superior) deja de ser la constante de la homogénea y pasa a depender de ese percentil mediante $(1-f)\cdot p_{base} + f\cdot r$, donde la intensidad (o fuerza en el código) $f$ varía entre la asignación independiente ($f=0$, idéntica a la homogénea) y el sesgo pleno ($f=1$, máximo sesgo); si la característica va invertida, $r$ se reemplaza por $1-r$. En ningún momento se usó $f<1$ dado que quedamos satisfechos con las evidencias de usar el parámetro para la distribución de esa manera pero nos interesa recalcar que existe y está definida en el código.\\
+
+\subsection{Estadísticas de muestras y comparativa}
+
+Dos cuadros resumen lo observable de las muestras: la composición del \textit{pool} frente a los cupos mínimos junto con la media de notas, y la brecha de nota entre favorecidos y equidad por característica, que es la firma del sesgo de cada diseño.
+
+\begin{table}[ht]
+\centering
+\caption{Composición del pool frente a los mínimos de la selección}
+\label{tab:composicion}
+\begin{tabular}{lcccc}
+\hline
+Muestra & Mujeres & Interior  & No clase alta & Media de notas \\
+\hline
+Homogénea & 37 & 53 & 76 & 71.77 \\
+Heterogénea & 46 & 50 & 53 & 71.77 \\
+Género rezagado & 46 & 47 & 54 & 71.77 \\
+Notas juntas & 37 & 53 & 76 & 79.69 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Brecha de nota entre favorecidos y equidad por característica}
+\label{tab:brechas}
+\begin{tabular}{lccc}
+\hline
+Muestra & Hombre & Capital & Quintil superior \\
+\hline
+Homogénea & $-3.59$ & $-0.55$ & $0.85$ \\
+Heterogénea & $23.63$ & $21.03$ & $20.83$ \\
+Género rezagado & $23.63$ & $-22.54$ & $-21.03$ \\
+Notas juntas & $-0.40$ & $-0.02$ & $0.05$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Las observaciones más importantes: la media es la misma en las tres primeras muestras porque comparten el mismo vector de notas; \textbf{notas juntas} usa el propio. La clara diferencia está en la cantidad de población de cada cohorte por muestra y en cómo se reparten las notas entre las clasificaciones. La \textbf{homogénea} presenta diferencias en torno a la unidad, con dos brechas negativas y una positiva, todas por debajo de 5 unidades. La \textbf{heterogénea} muestra una distribución marcadamente favorable a los hombres, la gente de capital y los quintiles superiores: las tres brechas son positivas y rondan las 20 unidades. La de \textbf{género rezagado} se comporta como la heterogénea en género, manteniendo la ventaja masculina, pero con las otras dos características invertidas. Por último, en \textbf{notas juntas} las tres brechas quedan por debajo de la unidad, no tienen margen para generar separación entre las demografías.\\

@@ -1,0 +1,98 @@
+\documentclass[11pt, a4paper, onecolumn, oneside]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{vmargin}
+\usepackage{fancyhdr}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{multicol}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{stmaryrd}
+\usepackage[pdftex]{graphicx}
+\usepackage{hyperref}
+\usepackage{tcolorbox}
+\usepackage{minipage-marginpar}
+\usepackage{subfig}
+\usepackage{float}
+\usepackage[txt]{caratula}
+\usepackage{listings}
+
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\color{NavyBlue}\bfseries,
+    commentstyle=\color{Gray}\itshape,
+    stringstyle=\color{BrickRed},
+    numbers=left,
+    numberstyle=\tiny\color{Gray},
+    frame=single,
+    xleftmargin=1.8em,
+    framexleftmargin=0.3em,
+    columns=fullflexible,
+    keepspaces=true,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+             {ñ}{{\~n}}1 {·}{{$\cdot$}}1 {Σ}{{$\Sigma$}}1
+}
+
+\graphicspath{{imagenes/}}
+
+\setmargins{1.8cm}{1cm}{17.3cm}{25cm}{5pt}{1cm}{0pt}{1cm}
+
+\pagestyle{fancy}
+\setlength{\headheight}{16pt}
+
+\renewcommand{\footrulewidth}{1pt}
+\renewcommand{\headrulewidth}{1pt}
+
+\lhead{FCEyN - UBA}
+\chead{Trabajo Práctico de Aplicaciones}
+\rhead{InvOp 2C 2026}
+
+\lfoot{}
+\cfoot{\thepage}
+\rfoot{}
+
+\newcommand{\result}[1]{\Longrightarrow\boxed{\color{blue}{#1}}}
+
+\newcommand{\ec}[1]{\textbf{(\ref{#1})}}
+
+\newcommand{\fig}[3]
+{
+	\begin{figure}[ht]
+		\begin{center}
+			\includegraphics[scale=#2]{#1}
+			\caption{#3}
+		\end{center}
+	\end{figure}
+}
+
+\begin{document}
+
+\titulo{Trabajo Práctico de Aplicaciones}
+\subtitulo{Investigación Operativa}
+\fecha{Segundo cuatrimestre de 2026}
+
+\integrante{Gantes, Augusto}{214/22}{gantesaugusto3@gmail.com}
+\integrante{Miguel Viola, Ivan}{711/23}{ivanmiguelviola@gmail.com}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\input{sections/1_intro}
+\input{sections/2_muestras}
+\input{sections/3_algoritmo}
+\input{sections/4_propuesta}
+\input{sections/5_resultados}
+\input{sections/6_conclusion}
+\input{sections/7_apendix}
+\input{sections/8_uso_ia}
+\include{sections/Bibliography}
+
+\end{document}
