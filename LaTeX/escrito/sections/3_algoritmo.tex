@@ -1,11 +1,11 @@
 \section{Algoritmo de selección}
 
-\subsection{Aclaraciones implementación Algoritmo Duran y Wolf-Yadlin}
-La contrucción y prueba del algoritmo descripto en \cite{duran2011} es aproximada y no total. En la implementación del código se neglecta el mecánismo de lista de espera que esta presente en el material fuente y se saca por completo de la implementación actual dado que opinamos que no tiene uso en este caso. \\
+\subsection{Aclaraciones implementación Algoritmo Durán y Wolf-Yadlin}
+La construcción y prueba del algoritmo descripto en \cite{duran2011} es aproximada y no total. En la implementación del código se neglecta el mecanismo de lista de espera que está presente en el material fuente y se saca por completo de la implementación actual dado que opinamos que no tiene uso en este caso. \\
 
-Por otro lado, el algoritmo no consigue cobertura del paso 4 con ninguna muestra, pequeña aclaración de que este trabajo no tiene como enfoque generar una cobertura completa del código o tener una suite de \textit{tests} para asegurar cierto grado de correctitud más que los chqueos básicos. Como se menciona en el paper , queda incluido el mecanismo de presentar un empate para consideración en la etapa del paso 4 (no verificada por falta de cobertura).\\
+Por otro lado, el algoritmo no consigue cobertura del paso 4 con ninguna muestra, pequeña aclaración de que este trabajo no tiene como enfoque generar una cobertura completa del código o tener una suite de \textit{tests} para asegurar cierto grado de correctitud más que los chequeos básicos. Como se menciona en el paper, queda incluido el mecanismo de presentar un empate para consideración en la etapa del paso 4 (no verificada por falta de cobertura).\\
 
-Además, recordemos según lo mencionado en \ref{seccion_muestras}, por como quedaron definidas las muestras, el algoritmo jamas encuentra un modelo sin solución posible, ni siquiera aplicando los cortes de soluciones óptimas previamente encontradas en el paso 1.\\
+Además, recordemos según lo mencionado en \ref{seccion_muestras}, por como quedaron definidas las muestras, el algoritmo jamás encuentra un modelo sin solución posible, ni siquiera aplicando los cortes de soluciones óptimas previamente encontradas en el paso 1.\\
 
 El cuadro de ejecuciones por muestra, que corre una copia exacta del flujo de pasos y registra, para cada muestra, qué pasos se realizaron.\\
 
@@ -29,7 +29,7 @@ Notas juntas & $\checkmark$ & $\checkmark$ & $\checkmark$ & --- \\
 
 En esta sección nos concentramos por analizar los resultados de aplicar el algoritmo a cada muestra y el contraste con la selección \textit{greedy} de ordenar según \textit{ranking} a los integrantes y tomar los primeros 50 de la muestra ordenada de esa manera.\\
 
-La tabla ~\ref{tab:benchmark} muestra las proporciones de cada demografía que el algoritmo trivial consigue y los cupos necesarios para cumplir con los limites estipulados en el \textit{paper}.\\
+La tabla ~\ref{tab:benchmark} muestra las proporciones de cada demografía que el algoritmo trivial consigue y los cupos necesarios para cumplir con los límites estipulados en el \textit{paper}.\\
 
 \begin{table}[ht]
 \centering
@@ -49,11 +49,11 @@ Notas juntas & 81.84 & 19 & 27 & 38 & 0 & 3 & 2 \\
 \end{tabular}
 \end{table}
 
-En ninguna muestra la selección \textit{greedy} cumple los cupos. La homogénea y notas juntas, con características independientes del puntaje, quedan cortas solo por muy poco; la heterogénea es el caso extremo, con 24 de clase no alta faltantes como consecuencia directa del  sesgo (ver Cuadro~\ref{tab:brechas}); la de género rezagado incumple por 6 mujeres y 1 de clase no alta.\\
+En ninguna muestra la selección \textit{greedy} cumple los cupos. La homogénea y notas juntas, con características independientes del puntaje, quedan cortas solo por muy poco; la heterogénea es el caso extremo, con 24 de clase no alta faltantes como consecuencia directa del  sesgo (ver Tabla~\ref{tab:brechas}); la de género rezagado incumple por 6 mujeres y 1 de clase no alta.\\
 
-Ahora nos centramos en ver el resultado de aplicar el algoritmo a todas las muestras.  En efecto, en todos los casos se retorna una selección que cumple con lo pedido, algo esperado dadas las caracteristicas descriptas en la sección \ref{seccion_muestras}.\\
+Ahora nos centramos en ver el resultado de aplicar el algoritmo a todas las muestras.  En efecto, en todos los casos se retorna una selección que cumple con lo pedido, algo esperado dadas las características descriptas en la sección \ref{seccion_muestras}.\\
 
- Vemos la Tabla \ref{tab:dwy} para analizar los resultados. Está contiene las demografías de los seleccionados, la media del puntaje, el \textit{rank} del último seleccionado y la suma del modelo 2 del algoritmo.  La única muestra que queda con una selección ``razante'' de la cantidad necesaria es la muestra de \textbf{género rezagado}. La muestra con menor not, suma más alta y ultimo \textit{rank} seleccionado es \textbf{heterogénea}, algo esperable dado que el algoritmo necesita incluir gente de peores notas dado el sesgo de la muestra. La \textbf{homogénea} y la \textbf{notas juntas} presentan resultados muy similares, lo único que cambio de las métricas resumén es la media, algo bastante relacionado a la única diferencia entre ambas muestras. \\
+ Vemos la Tabla \ref{tab:dwy} para analizar los resultados. Esta contiene las demografías de los seleccionados, la media del puntaje, el \textit{rank} del último seleccionado y la suma del modelo 2 del algoritmo.  La única muestra que queda con una selección ``rasante'' de la cantidad necesaria es la muestra de \textbf{género rezagado}. La muestra con menor nota, suma más alta y último \textit{rank} seleccionado es \textbf{heterogénea}, algo esperable dado que el algoritmo necesita incluir gente de peores notas dado el sesgo de la muestra. La \textbf{homogénea} y la \textbf{notas juntas} presentan resultados muy similares, lo único que cambió de las métricas resumen es la media, algo bastante relacionado a la única diferencia entre ambas muestras. \\
 
 \begin{table}[ht]
 \centering
@@ -73,7 +73,7 @@ Notas juntas & 81.80 & 19 & 30 & 40 & 1300 & 55 \\
 \end{tabular}
 \end{table}
 
-La Tabla \ref{tab:dwy_top} cierra la comparación contra el \textit{benchmark}, se analizan cuantas personas de la selección trivial son desplazadas de la selección al utilizar el algoritmo principal sumado al número de personas que el paso 1 incluye y el costo de mérito. El costo de mérito lo definimos como el módulo de la resta entre la media de los puntajes de los conjuntos seleccionados por muestra.\\
+La Tabla \ref{tab:dwy_top} cierra la comparación contra el \textit{benchmark}, se analizan cuántas personas de la selección trivial son desplazadas de la selección al utilizar el algoritmo principal sumado al número de personas que el paso 1 incluye y el costo de mérito. El costo de mérito lo definimos como el módulo de la resta entre la media de los puntajes de los conjuntos seleccionados por muestra.\\
 
 \begin{table}[ht]
 \centering
@@ -91,8 +91,8 @@ Notas juntas & 48 & 3 & 0.04 \\
 \end{tabular}
 \end{table}
 
-Se observa que el paso 1 inlcuye la gran mayoría de personas seleccionadas en todas las muestras, de máximo 48 y como mínimo 42. Esto nos indica que no hay mucha holgura para determinar a los restantes. Lo que es muy interesante es que uno esperaria ver desplazados en \textbf{genero rezagado} un poco más pronunciados pero realmente no los hay, nos da una magnitud similar a las muestras de distribución sin sesgo. Lo mismo sucede con el costo de mérito, sólo \textbf{hetérogenea} logra subir bastante el indicador, el resto se queda en la unidad o menos incluso.\\
+Se observa que el paso 1 incluye la gran mayoría de personas seleccionadas en todas las muestras, de máximo 48 y como mínimo 42. Esto nos indica que no hay mucha holgura para determinar a los restantes. Lo que es muy interesante es que uno esperaría ver desplazados en \textbf{género rezagado} un poco más pronunciados pero realmente no los hay, nos da una magnitud similar a las muestras de distribución sin sesgo. Lo mismo sucede con el costo de mérito, sólo \textbf{heterogénea} logra subir bastante el indicador, el resto se queda en la unidad o menos incluso.\\
 
 Como el paso 1 deja tan pocos lugares libres, en nuestras cuatro muestras el algoritmo termina devolviendo exactamente la misma lista que la primera corrida del modelo 1, o sea, la de mayor puntaje total que cumple los cupos. Esto no tiene por qué pasar con cualquier muestra: es una consecuencia de que las nuestras dejan poco margen para los pasos siguientes. Lo vamos a tener en cuenta en la sección \ref{seccion_resultados} al comparar nuestra propuesta.\\
 
-Creemos que tal vez no fue la mejor idea que \textbf{género rezagado} afecte a la demografía que menos representación necesita cumplirse dado que se observaron estos cambios sútiles en los resultados.  
+Creemos que tal vez no fue la mejor idea que \textbf{género rezagado} afecte a la demografía que menos representación necesita cumplirse dado que se observaron estos cambios sutiles en los resultados.  
