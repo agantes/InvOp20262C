@@ -13,32 +13,34 @@ Sea $S$ el conjunto de admitidos por el paso 1 y $S_G$ los conjuntos de admitido
 D_G = \max \bigl( 0, \; \ell_G - S_G \bigr), \qquad G \in \{M, R, Q\}
 \]
 
+Ahora, sea $P$ el \textit{pool} de personas que no fueron seleccionadas por el paso 1, podemos definir la misma clasificación que se realizó con $S$ y obtener $P_G$ que son la cantidad de personas disponibles por demografía en el \textit{pool}.\\
+
+Los tres bonos se calibran juntos, sin variables de selección ni magnitudes elegidas a mano, (es determinístico en base a lo que sucede en el paso 1) son proporcionales a los déficits y comparten un único factor de escala $k$:
+
+\[
+(\alpha, \beta, \gamma) = k\cdot \, (D_M, D_R, D_Q) \quad\text{o}\quad k=\frac{\alpha}{D_M} = \frac{\beta}{D_R} = \frac{\gamma}{D_Q}
+\]
+
+ Las prioridades relativas las fijan los déficits y $k$ solo fija la magnitud común. Para no elegir esa magnitud arbitrariamente ni en base a un sesgo particular, la calibración agota un ``tope'' (de ahí el parámetro).  Además, multiplicamos los $D_G$ con los $P_G$ para establecer la relación de $k$ con el tope de los puntajes para terminar de dar una fórmula cerrada para $k$:
+ 
+ \[
+ k\cdot(D_M\cdot P_M + D_Q\cdot P_Q + D_R\cdot P_R) = \texttt{tope} \cdot\sum_{i\in P}{p_i}
+ \]
+
 Cada postulante fuera no seleccionado en el paso 1 recibe un bono aditivo según las demografías a las que pertenece:
 
 \[
 b_i = \alpha \, \mathbf{1}_{i \in M} + \beta \, \mathbf{1}_{i \in R} + \gamma \, \mathbf{1}_{i \in Q}
 \]
 
-Los tres bonos se calibran juntos, sin variables de selección ni magnitudes elegidas a mano, (es determinístico en base a lo que sucede en el paso 1) son proporcionales a los déficits y comparten un único factor de escala $k$:
-
-\[
-(\alpha, \beta, \gamma) = k\cdot \, (D_M, D_R, D_Q)
-\]
-
- Las prioridades relativas las fijan los déficits y $k$ solo fija la magnitud común. Para no elegir esa magnitud arbitrariamente ni en base a un sesgo particular, la calibración agota un ``tope'' (de ahí el parámetro). Sea $P$ el \textit{pool}, es decir, los postulantes que no entraron por la intersección del paso 1. La cantidad total del bono sobre $P$ equivale a \texttt{tope} veces la suma de los puntajes de $P$:\\
-
-\[
-\sum_{i \in P} b_i = \texttt{tope} \cdot \sum_{i \in P} p_i.
-\]
-
-Dos propiedades quedan fijadas por construcción: un grupo con el cupo ya cubierto tiene $D_G = 0$ y su bono es cero (no se bonifica lo que ya llegó por mérito), y pertenecer a varios grupos con déficit acumula bonos, porque la suma es aditiva.\\
+Dos propiedades quedan fijadas por construcción: un grupo con el cupo ya cubierto tiene $D_G = 0$ y su bono es cero (no se bonifica lo que ya llegó por mérito), y pertenecer a varios grupos con déficit acumula bonos.\\
 
 \subsection{Rol en el algoritmo}
 
 El paso 2 del algoritmo original multiplica el puntaje de cada postulante del \textit{pool} $P$ por un peso de robustez ($w_i$) suma los coeficientes 1, 0.6, 0.3 de las corridas del paso 1 en las que el postulante apareció (el coeficiente corresponde a si su solución fue la primera, segunda o tercera de cada modelo). La propuesta inyecta el bono en ese puntaje, antes de la ponderación:
 
 \[
-p'_i = w_i \bigl( p_i + \texttt{boost} \cdot b_i \bigr).
+p'_i = w_i \bigl( p_i + \texttt{boost} \cdot b_i \bigr)
 \]
 
 Que el bono entre a la base y $w_i$ multiplique todo es una decisión de diseño, el orden queda dominado por la robustez que pide el paper y el bono gana influencia dentro de cada estrato de apariciones. Luego de aplicar esta modificación mínima al algoritmo original, la versión modificada resume el paso 3 con este puntaje alternativo propuesto.

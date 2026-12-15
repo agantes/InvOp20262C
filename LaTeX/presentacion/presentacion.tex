@@ -202,20 +202,21 @@
 	\vspace{0.25cm}
 	
 	\begin{itemize}
-		\item Déficit de cada grupo tras el paso 1:
+		\item Déficit de cada grupo después del paso 1:
 		$D_G = \max ( 0, \, \ell_G - S_G )$, \quad $G \in \{M, R, Q\}$
+		\vspace{0.25cm}
+
+		\item Prioridades fijadas por los déficits:
+		$( \alpha, \beta, \gamma ) = k \,( D_M, D_R, D_Q ) \quad \text{ó} \quad k = \frac{\alpha}{D_M} = \frac{\beta}{D_R} = \frac{\gamma}{D_Q}$
+		\vspace{0.25cm}
+		\item La escala común $k$ agota el tope sobre $P$:
+		$k\cdot(D_M\cdot P_M + D_Q\cdot P_Q + D_R\cdot P_R) = \texttt{tope} \cdot\sum_{i\in P}{p_i}$
 		\vspace{0.25cm}
 		\item Bono aditivo por postulante:
 		$b_i = \alpha\, \mathbf{1}_{i \in M} + \beta\, \mathbf{1}_{i \in R} + \gamma\, \mathbf{1}_{i \in Q}$
 		\vspace{0.25cm}
-		\item Prioridades fijadas por los déficits, sin números a mano:
-		$( \alpha, \beta, \gamma ) = k \, ( D_M, D_R, D_Q )$
-		\vspace{0.25cm}
-		\item La escala común $k$ agota el tope sobre el pool $P$:
-		$\textstyle\sum_{i \in P} b_i = \texttt{tope} \cdot \sum_{i \in P} p_i$
-		\vspace{0.25cm}
 		\item El bono entra antes de la ponderación por apariciones:
-		$p'_i = w_i \, ( p_i + \texttt{boost} \cdot b_i )$
+		$p'_i = w_i \cdot ( p_i + \texttt{boost} \cdot b_i )$
 	\end{itemize}
 \end{frame}
 
