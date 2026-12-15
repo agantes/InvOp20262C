@@ -220,4 +220,153 @@
 	\end{itemize}
 \end{frame}
 
+\section{Resultados}
+
+\begin{frame}{Propuesta frente al algoritmo original}
+	\begin{center}
+		\footnotesize
+		\setlength{\tabcolsep}{4pt}
+		\renewcommand{\arraystretch}{0.9}
+		\begin{tabular}{llccccc}
+			\toprule
+			Muestra & Algoritmo & Media & Costo & Composición & Suma & Desplazados \\
+			\midrule
+			Homogénea & Original & 87.10 & 0.34 & 19/30/40 & 1300 & -- \\
+			& Propuesta & 86.99 & 0.45 & 19/31/40 & 1310 & 1 \\
+			\midrule
+			Heterogénea & Original & 74.33 & 13.11 & 20/30/40 & 2396 & -- \\
+			& Propuesta & 72.43 & 15.01 & 21/33/41 & 2549 & 3 \\
+			\midrule
+			Género rezagado & Original & 86.32 & 1.12 & 15/35/40 & 1380 & -- \\
+			& Propuesta & 85.74 & 1.70 & 16/34/41 & 1433 & 2 \\
+			\midrule
+			Notas juntas & Original & 81.80 & 0.04 & 19/30/40 & 1300 & -- \\
+			& Propuesta & 81.78 & 0.06 & 19/31/40 & 1310 & 1 \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\vspace{0.1cm}
+	\begin{itemize}
+		\item Cumple los cupos en las cuatro muestras y desplaza entre 1 y 3 de los 50 admitidos
+		\item El costo de mérito sube entre 0.02 y 1.90 puntos (máximo en la heterogénea)
+		\item El último admitido casi no cambia (89 $\to$ 90): cambia a quién elige cerca del corte
+	\end{itemize}
+\end{frame}
+\begin{frame}{Composición de los admitidos}
+	\centering
+	\includegraphics[width=\linewidth]{eval_propio_composicion.png}
+	\vspace{0.2cm}
+	\begin{itemize}
+		\item El original completa los cupos que faltaban justo hasta el mínimo; la propuesta los supera por muy poco
+		\item \textbf{Género rezagado}: entra una mujer pero sale una persona del interior
+		\begin{itemize}
+			\item El bono se calcula con los déficits después del paso 1
+			\item El interior ya estaba cubierto (35 contra 30), así que no recibe bono
+		\end{itemize}
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Sensibilidad: la propuesta se satura}
+	\begin{columns}[T]
+		\begin{column}{0.42\textwidth}
+			\centering{\footnotesize Heterogénea, \texttt{tope} $= 2$}
+			\begin{center}
+				\footnotesize
+				\begin{tabular}{ccc}
+					\toprule
+					\texttt{boost} & Desplazados & Media \\
+					\midrule
+					0 & 0 & 74.33 \\
+					0.25 & 0 & 74.33 \\
+					0.5 & 1 & 73.22 \\
+					0.75 & 2 & 72.84 \\
+					1 & 3 & 72.43 \\
+					\midrule
+					1 (\texttt{tope} $= 50$) & 3 & 72.43 \\
+					\bottomrule
+				\end{tabular}
+			\end{center}
+		\end{column}
+		\begin{column}{0.55\textwidth}
+			\begin{itemize}
+				\item Con \texttt{boost} $= 0$ devuelve lo mismo que el original en las cuatro muestras (control del código)
+				\item Al subir el \texttt{boost} los cambios aparecen de a poco
+				\item Subir el \texttt{tope} de 2 a 50 no cambia ninguna selección
+				\item ¿Por qué? El paso 1 ya fijó entre 42 y 48 lugares, y en el nuevo puntaje
+				\[ p'_i = w_i \cdot (p_i + \texttt{boost} \cdot b_i) \]
+				el peso $w_i$ domina: con $w_i = 0$ el bono no ayuda
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Frontera mérito-inclusión}
+	\begin{itemize}
+		\item Inclusión de una selección: $\sum_i c_i x_i$, con $c_i \in \{0, \dots, 3\}$ la cantidad de grupos con cupo a los que pertenece $i$
+		\item Para cada piso $E$ resolvemos el modelo 1 con la restricción extra $\sum_i c_i x_i \geq E$, subiendo $E$ hasta que se vuelve infactible
+		\item Resultado: la mejor media posible para cada nivel de inclusión
+	\end{itemize}
+	\begin{center}
+		\footnotesize
+		\begin{tabular}{lccccc}
+			\toprule
+			& \multicolumn{2}{c}{Inclusión} & \multicolumn{2}{c}{Media} & \\
+			\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+			Muestra & Mín. & Máx. & Incl. mín. & Incl. máx. & Media perdida \\
+			\midrule
+			Homogénea & 89 & 113 & 87.10 & 76.75 & 10.35 \\
+			Heterogénea & 90 & 123 & 74.33 & 59.80 & 14.53 \\
+			Género rezagado & 90 & 103 & 86.32 & 82.32 & 4.00 \\
+			Notas juntas & 89 & 113 & 81.80 & 80.35 & 1.45 \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	\begin{itemize}
+		\item Con notas cercanas, sumar inclusión sale casi gratis; si los grupos con cupo tienen las notas bajas, sale caro
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Dónde quedan los algoritmos}
+	\centering
+	\includegraphics[width=\linewidth]{eval_frontera.png}
+	\vspace{0.1cm}
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\footnotesize
+			\begin{tabular}{lcc}
+				\toprule
+				Muestra & Mérito de más & Inclusión posible \\
+				\midrule
+				Homogénea & 0.02 & 0 \\
+				Heterogénea & 1.26 & 4 \\
+				Género rezagado & 0.55 & 4 \\
+				Notas juntas & 0.01 & 0 \\
+				\bottomrule
+			\end{tabular}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{itemize}
+				\footnotesize
+				\item El original cae en el extremo de máximo mérito
+				\item La propuesta queda debajo de la frontera: el bono cambia puntajes pero no elige a quién reemplazar
+				\item Límite: la inclusión suma los tres grupos por igual
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\section{Conclusiones}
+
+\begin{frame}{Conclusiones}
+	\begin{itemize}
+		\item La propuesta cumple los cupos y admite alguna persona más de los grupos con cupo, perdiendo como mucho 1.90 puntos de media, pero cambia sólo entre 1 y 3 personas y se satura
+		\vspace{0.25cm}
+		\item Importa más \textbf{dónde} se aplica la corrección que qué tan grande es: cuando entra el bono, el paso 1 ya decidió casi toda la lista
+		\vspace{0.25cm}
+		\item El costo de la inclusión depende de la muestra más que del algoritmo: va de 1.45 a 14.53 puntos de media
+		\vspace{0.25cm}
+		\item Trabajo futuro: usar la frontera para elegir directamente cuánto mérito resignar
+	\end{itemize}
+\end{frame}
+
 \end{document}
