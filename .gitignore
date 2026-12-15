@@ -26,8 +26,11 @@ __pycache__/
 *.vrb
 *.run.xml
 _minted*/
-# PDFs compilados (comentar la siguiente línea si se quiere versionar el PDF final)
+# PDFs compilados: solo los finales (informe y presentación) se versionan
+# para lectura desde el repo; cualquier otro PDF sigue ignorado
 *.pdf
+!LaTeX/escrito/main.pdf
+!LaTeX/presentacion/presentacion.pdf
 
 # Skips especificos
 AGENTS.md
